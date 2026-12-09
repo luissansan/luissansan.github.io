@@ -4,17 +4,21 @@ Juego de práctica para TIC I de 1.º de Bachillerato. Los 10 niveles recorren s
 
 Cada reto desbloquea el siguiente y concede entre 1 y 3 estrellas. Las pistas y las comprobaciones fallidas reducen las estrellas del intento. Se conserva la mejor marca y cada estrella vale 100 XP. Los 10 retos conceden cinco insignias y permiten conseguir hasta 3.000 XP.
 
-La web de Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](https://luissansan.github.io/). Hasta configurar Firebase, el modo demo guarda el avance en el navegador.
+Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](https://luissansan.github.io/). El proyecto **Juegos Aula TIC** presta el servicio de acceso y progreso con Firebase Authentication y Cloud Firestore. Usa el plan Spark y la base de datos de Madrid (`europe-southwest1`).
 
-## Activar las cuentas del alumnado
+## Dar acceso al alumnado
 
-Usa un proyecto Firebase separado para el aula. La web sigue alojada en GitHub Pages y Firebase se encarga del acceso y del progreso.
+1. Abre la [consola de Firebase](https://console.firebase.google.com/) con la cuenta personal que administra **Juegos Aula TIC**.
+2. En **Firestore → Datos**, entra en la colección `classMembers` y pulsa **Agregar documento**.
+3. Escribe como ID el correo de Google que usará el alumno. Añade el campo `enabled`, elige el tipo **boolean** y selecciona **verdadero**. Guarda el documento.
+4. Repite el alta para las demás cuentas autorizadas. El alumnado entra desde [Circuito](https://luissansan.github.io/) con **Entrar con Google**.
+5. Para retirar el acceso de una cuenta, cambia su campo `enabled` a **falso**. Puedes reactivarla con **verdadero** y recuperará su progreso.
 
-1. Registra una aplicación web en Firebase. En **Authentication → Métodos de acceso**, activa **Google** y configura el correo de asistencia del proyecto.
-2. En **Authentication → Settings → Authorized domains**, añade `luissansan.github.io`. Para probar el inicio de sesión desde tu equipo, añade también `localhost`.
-3. Crea la base de datos predeterminada de **Cloud Firestore**. Pega el contenido de `firestore.rules` en la pestaña **Reglas** y publícalo.
-4. En **Firestore → Datos** crea la colección `classMembers`. Por cada cuenta autorizada, crea un documento cuyo ID sea el correo completo de esa cuenta tal como aparece en Google. Añade el campo booleano `enabled` con valor `true`. Conserva la lista en Firebase.
-5. Sustituye el valor `null` de `firebase-config.js` por el objeto de configuración pública que muestra Firebase para la aplicación web. Conserva la línea `export const firebaseConfig = …`. Sube ese cambio y espera al despliegue.
+La lista de altas se mantiene en Firestore. El repositorio solo contiene la configuración pública de la aplicación y las reglas de acceso.
+
+## Configuración del proyecto
+
+El proveedor de Google está activo en **Authentication → Método de acceso** y `luissansan.github.io` figura en **Authentication → Configuración → Dominios autorizados**. Las reglas operativas están en `firestore.rules` y la configuración web en `firebase-config.js`.
 
 [Acceso con Google](https://firebase.google.com/docs/auth/web/google-signin) · [Reglas de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions)
 
