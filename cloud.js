@@ -11,19 +11,23 @@ export async function connect(config) {
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
   await setPersistence(auth, browserSessionPersistence)
+  const gameDocument = (user, gameId) => doc(db, 'players', user.uid, 'gameProgress', gameId)
+
   return {
     observe: callback => onAuthStateChanged(auth, callback),
     signIn: () => signInWithPopup(auth, provider),
     signOut: () => signOut(auth),
-    async load(user) {
+    async checkEnrollment(user) {
       if (!user.emailVerified || !user.email) throw notEnrolled()
       const access = await getDocFromServer(doc(db, 'classMembers', user.email))
       if (access.data()?.enabled !== true) throw notEnrolled()
-      const saved = await getDocFromServer(doc(db, 'classProgress', user.uid))
+    },
+    async loadProgress(user, gameId) {
+      const saved = await getDocFromServer(gameDocument(user, gameId))
       return saved.data()?.levels ?? {}
     },
-    save(user, key, stars) {
-      const ref = doc(db, 'classProgress', user.uid)
+    saveBestLevel(user, gameId, key, stars) {
+      const ref = gameDocument(user, gameId)
       return runTransaction(db, async transaction => {
         const snapshot = await transaction.get(ref)
         const former = snapshot.data()?.levels ?? {}

@@ -7,6 +7,7 @@ const mission = get('mission')
 const stage = get('workspace')
 const gate = get('gate')
 const demo = firebaseConfig === null
+const gameId = 'circuito'
 const progressKey = 'circuito-tic-demo-v1'
 const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro']]
 const lockIcon = '<svg width="12" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor"/></svg>'
@@ -42,7 +43,7 @@ function showGate(title, copy, options = '') {
 }
 
 function loginGate(message = '') {
-  showGate('Inicia sesión para jugar', 'Usa la cuenta de Google que te ha autorizado tu profesor. Podrás continuar desde otro dispositivo.',
+  showGate('Inicia sesión para jugar', 'Entra con la cuenta de Google autorizada por tu profesor. Tu avance se guarda al superar cada reto y podrás retomarlo en otro dispositivo.',
     '<div class="controls"><button type="button" class="button primary" id="login">' +
     (session ? 'Entrar con Google' : 'Reintentar conexión') + '</button></div><p class="feedback" id="login-status" role="status"></p>')
   get('login-status').textContent = message
@@ -82,7 +83,9 @@ async function initializeAuth() {
       }
       showGate('Comprobando el acceso', 'Estamos recuperando tu progreso.')
       try {
-        const saved = await session.load(user)
+        await session.checkEnrollment(user)
+        if (version !== authVersion) return
+        const saved = await session.loadProgress(user, gameId)
         if (version === authVersion) begin(saved)
       } catch (error) {
         if (version !== authVersion) return
@@ -437,7 +440,7 @@ async function checkMission() {
     saving = true
     renderMission()
     try {
-      const remote = await session.save(account, key, stars)
+      const remote = await session.saveBestLevel(account, gameId, key, stars)
       if (version !== authVersion) return
       progress = normalizeProgress(remote)
     } catch {

@@ -18,7 +18,16 @@ Usa un proyecto Firebase separado para el aula. La web sigue alojada en GitHub P
 
 [Acceso con Google](https://firebase.google.com/docs/auth/web/google-signin) · [Reglas de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions)
 
-La página publicada abre la pantalla de acceso cuando tiene una configuración Firebase. El alumnado entra con su cuenta autorizada de Google y ve solo su progreso. Firestore guarda las estrellas por nivel con el identificador de Firebase. El juego calcula las estrellas en el navegador y están pensadas para práctica formativa.
+### Cuenta común y guardado
+
+- El alumnado inicia sesión con la cuenta de Google autorizada. En el mismo navegador y pestaña, la sesión se conserva al navegar entre juegos o recargar la página. En otro dispositivo, debe entrar con la misma cuenta.
+- Al superar un nivel de Circuito se guarda su mejor puntuación de estrellas en `players/{uid}/gameProgress/circuito`. Desde esa puntuación se reconstruyen los niveles desbloqueados, la experiencia y las insignias. Los intentos incompletos y el progreso de la demo se mantienen fuera de la cuenta.
+- Cada alumno tiene acceso a su propio progreso. Los correos de `classMembers` se conservan en Firestore y cada cuenta solo puede consultar su propia autorización. No incluyas la lista ni credenciales privadas en el repositorio.
+- Las puntuaciones se calculan en el navegador y están pensadas para práctica formativa.
+
+### Incorporar otro juego
+
+Publica el nuevo juego en una ruta del mismo dominio y reutiliza `cloud.js` y `firebase-config.js`. Cada juego tiene un identificador fijo y su propio documento en `players/{uid}/gameProgress/{juego}`. Añade una regla específica para su documento y valida los campos que necesita. Usa Circuito como ejemplo de un juego que guarda estrellas y conserva la mejor marca. La autorización del alumnado en `classMembers` es común a toda la web.
 
 ### Prueba antes de compartir el enlace
 

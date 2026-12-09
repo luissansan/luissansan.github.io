@@ -21,7 +21,7 @@ service cloud.firestore {
       return !(key in levels) || (score(levels, key) in [1, 2, 3] && prevScore > 0);
     }
 
-    function validProgress(old) {
+    function validCircuitoProgress(old) {
       let levels = request.resource.data.levels;
       return request.resource.data.keys().hasOnly(['levels'])
         && levels is map
@@ -52,10 +52,10 @@ service cloud.firestore {
       allow get: if verifiedGoogleUser() && request.auth.token.email == email;
     }
 
-    match /classProgress/{uid} {
+    match /players/{uid}/gameProgress/circuito {
       allow get: if enrolled() && request.auth.uid == uid;
-      allow create: if enrolled() && request.auth.uid == uid && validProgress({});
-      allow update: if enrolled() && request.auth.uid == uid && validProgress(resource.data.levels);
+      allow create: if enrolled() && request.auth.uid == uid && validCircuitoProgress({});
+      allow update: if enrolled() && request.auth.uid == uid && validCircuitoProgress(resource.data.levels);
     }
   }
 }
