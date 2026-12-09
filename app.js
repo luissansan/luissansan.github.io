@@ -1,0 +1,506 @@
+import { levels, symbols } from './levels.js'
+import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
+import { firebaseConfig } from './firebase-config.js'
+
+const get = id => document.getElementById(id)
+const mission = get('mission')
+const stage = get('workspace')
+const gate = get('gate')
+const demo = firebaseConfig === null
+const progressKey = 'circuito-tic-demo-v1'
+const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro']]
+const lockIcon = '<svg width="12" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor"/></svg>'
+let progress = {}
+let active = 0
+let draft
+let selected = ''
+let graphMessage = ''
+let testRun
+let graphObserver
+let session
+let account
+let saving = false
+let authVersion = 0
+
+function newDraft() {
+  const level = levels[active]
+  draft = {
+    answer: level.kind === 'graph' ? { ...level.initial } : [],
+    hint: false, mistakes: 0, feedback: null, solved: false
+  }
+  selected = ''
+  graphMessage = ''
+  testRun = undefined
+}
+
+function showGate(title, copy, options = '') {
+  graphObserver?.disconnect()
+  stage.hidden = true
+  gate.hidden = false
+  get('profile').hidden = !account
+  gate.innerHTML = '<div class="gate-mark" aria-hidden="true">↳</div><div><h2>' + title + '</h2><p>' + copy + '</p>' + options + '</div>'
+}
+
+function loginGate(message = '') {
+  showGate('Inicia sesión para jugar', 'Usa la cuenta de Google que te ha autorizado tu profesor. Podrás continuar desde otro dispositivo.',
+    '<div class="controls"><button type="button" class="button primary" id="login">' +
+    (session ? 'Entrar con Google' : 'Reintentar conexión') + '</button></div><p class="feedback" id="login-status" role="status"></p>')
+  get('login-status').textContent = message
+  get('login').onclick = async event => {
+    event.currentTarget.disabled = true
+    if (!session) {
+      await initializeAuth()
+      return
+    }
+    get('login-status').textContent = 'Abriendo Google…'
+    try {
+      await session.signIn()
+      if (get('login-status')) get('login-status').textContent = 'Comprobando el acceso al aula…'
+    } catch (error) {
+      if (!get('login')) return
+      get('login').disabled = false
+      get('login-status').textContent = error.code === 'auth/popup-closed-by-user'
+        ? 'Se cerró la ventana de Google. Puedes volver a intentarlo.'
+        : 'No se pudo iniciar sesión. Revisa la conexión y permite las ventanas emergentes.'
+    }
+  }
+}
+
+async function initializeAuth() {
+  try {
+    const { connect } = await import('./cloud.js')
+    session = await connect(firebaseConfig)
+    session.observe(async user => {
+      const version = ++authVersion
+      account = user
+      saving = false
+      get('profile').textContent = 'Mi sesión'
+      get('profile-detail').textContent = user ? 'Conectado como ' + (user.email ?? 'alumno del aula') + '.' : ''
+      if (!user) {
+        loginGate()
+        return
+      }
+      showGate('Comprobando el acceso', 'Estamos recuperando tu progreso.')
+      try {
+        const saved = await session.load(user)
+        if (version === authVersion) begin(saved)
+      } catch (error) {
+        if (version !== authVersion) return
+        const unauthorized = error.code === 'not-enrolled'
+        showGate(unauthorized ? 'Cuenta sin acceso al aula' : 'No se pudo recuperar el progreso',
+          unauthorized ? 'Cierra la sesión y entra con la cuenta autorizada por tu profesor.'
+            : 'Revisa la conexión e inténtalo volviendo a iniciar sesión.',
+          '<button class="button secondary" type="button" id="gate-logout">Cerrar sesión</button>')
+        get('gate-logout').onclick = logout
+      }
+    })
+  } catch {
+    session = undefined
+    loginGate('No se pudo conectar con el servicio de acceso.')
+  }
+}
+
+async function logout() {
+  get('profile-dialog').close()
+  try {
+    await session.signOut()
+  } catch {
+    get('profile-detail').textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
+    get('profile-dialog').showModal()
+  }
+}
+
+function readDemo() {
+  try {
+    return normalizeProgress(JSON.parse(localStorage.getItem(progressKey) ?? '{}') || {})
+  } catch {
+    return {}
+  }
+}
+
+function begin(saved) {
+  progress = normalizeProgress(saved)
+  active = Math.min(Object.keys(progress).length, levels.length - 1)
+  newDraft()
+  stage.hidden = false
+  gate.hidden = true
+  get('profile').hidden = demo
+  render()
+}
+
+function render(focus) {
+  const completed = Object.keys(progress).length
+  const stars = Object.values(progress).reduce((sum, score) => sum + score, 0)
+  get('level-progress').textContent = completed + ' / ' + levels.length
+  get('progress-bar').value = completed
+  get('stats').innerHTML = '<div class="mode"><span class="mode-dot"></span>' +
+    (demo ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta') +
+    '</div><div class="stat-points"><span>★ ' + stars + ' / 30</span><span>' + (stars * 100) + ' XP</span></div>'
+  get('badges').innerHTML = '<h2 id="badges-title">Insignias</h2><div class="badge-list">' + badgeList.map(([at, name]) =>
+    '<span class="badge ' + (at <= completed ? 'earned' : '') + '"><span aria-hidden="true">' +
+    (at <= completed ? '✦' : '◇') + '</span><span class="sr-only">' + (at <= completed ? 'Ganada: ' : 'Por ganar: ') + '</span>' + name + '</span>'
+  ).join('') + '</div>'
+  get('level-map').innerHTML = levels.map((level, index) => {
+    const score = progress['l' + (index + 1)]
+    const available = index <= completed
+    const heading = level.stage !== levels[index - 1]?.stage ? '<h3 class="stage">' + level.stage + '</h3>' : ''
+    return heading + '<button type="button" data-level="' + index + '" class="level-link"' +
+      (index === active ? ' aria-current="step"' : '') + (available ? '' : ' disabled') +
+      ' aria-label="Nivel ' + (index + 1) + ', ' + level.title + (score ? ', ' + score + ' estrellas' : available ? '' : ', bloqueado') + '">' +
+      '<span class="level-number" aria-hidden="true">' + formatNumber(index + 1) + '</span><span class="level-name">' + level.title +
+      '</span><span class="level-state' + (score ? ' earned' : '') + '" aria-hidden="true">' +
+      (score ? '★'.repeat(score) : available ? '›' : lockIcon) + '</span></button>'
+  }).join('')
+  renderMission(focus)
+}
+
+function formatNumber(number) {
+  return String(number).padStart(2, '0')
+}
+
+function renderMission(focus) {
+  const previousScroll = mission.querySelector('.graph-scroll')?.scrollLeft ?? 0
+  graphObserver?.disconnect()
+  const level = levels[active]
+  const activity = {
+    order: () => sequenceBoard(level),
+    symbols: () => symbolBoard(level),
+    trace: () => graphBoard(level, false) + traceAnswers(level),
+    graph: () => graphBoard(level, true)
+  }[level.kind]()
+  const feedback = draft.feedback
+  mission.innerHTML =
+    '<p class="mission-meta"><span>Nivel ' + formatNumber(active + 1) + '</span><span>' + level.topic + '</span></p>' +
+    '<h2 id="mission-title" tabindex="-1">' + level.title + '</h2><p class="mission-copy">' + level.mission +
+    '</p><p class="instruction">' + level.instruction + '</p>' + activity +
+    '<div class="controls">' +
+    '<button type="button" class="button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
+    '<button type="button" class="button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
+    '<button type="button" class="button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
+    (saving || (draft.solved && active === levels.length - 1) ? ' disabled' : '') + '>' +
+    (saving ? 'Guardando…' : draft.solved ? (active < levels.length - 1 ? 'Siguiente nivel →' : 'Ruta completada ✓') : 'Comprobar →') +
+    '</button></div><div class="feedback' + (feedback ? ' ' + feedback.style : '') + '" id="feedback" tabindex="-1" role="status"></div>'
+  if (feedback) {
+    const region = get('feedback')
+    if (feedback.title) {
+      const title = document.createElement('strong')
+      title.textContent = feedback.title
+      region.append(title)
+    }
+    const detail = document.createElement('p')
+    detail.textContent = feedback.message
+    region.append(detail)
+  }
+  const graph = mission.querySelector('.graph-canvas')
+  if (graph) {
+    graph.parentElement.scrollLeft = previousScroll
+    const edges = level.kind === 'trace' ? level.edges : draft.answer
+    drawGraph(graph, level, edges)
+    graphObserver = new ResizeObserver(() => drawGraph(graph, level, edges))
+    graphObserver.observe(graph)
+  }
+  if (focus === 'heading') {
+    get('mission-title').focus()
+  } else if (focus === 'feedback') {
+    get('feedback').focus({ preventScroll: true })
+  } else if (focus) {
+    let target = mission.querySelector(focus)
+    if (!target && level.kind === 'order') target = mission.querySelector('.tiles button')
+    target?.focus({ preventScroll: true })
+  }
+}
+
+function sequenceBoard(level) {
+  const cards = level.cards
+  const disabled = draft.solved || saving ? ' disabled' : ''
+  const slots = cards.map((_, index) => {
+    const card = cards.find(item => item.id === draft.answer[index])
+    return '<div class="slot">' + (card
+      ? '<button type="button" data-act="unplace" data-key="' + card.id + '" class="shape placed ' + card.type +
+        '" aria-label="Quitar ' + card.text + ' de la posición ' + (index + 1) + '"' + disabled + '>' + card.text + '</button>'
+      : '<span aria-label="Posición ' + (index + 1) + ' vacía">' + formatNumber(index + 1) + '</span>') + '</div>'
+  }).join('')
+  const tray = cards.map(card => draft.answer.includes(card.id)
+    ? '<span aria-hidden="true" class="tile-placeholder"></span>'
+    : '<button type="button" class="shape tile ' + card.type + '" data-act="place" data-key="' + card.id + '"' + disabled + '>' + card.text + '</button>'
+  ).join('')
+  return '<div class="board sequence-board"><p class="board-label">Tu diagrama</p><div class="sequence">' + slots +
+    '</div></div><div class="tile-tray"><p class="board-label">Bloques disponibles</p><div class="tiles">' + tray + '</div></div>'
+}
+
+function choice(index, label, options) {
+  const disabled = draft.solved || saving ? ' disabled' : ''
+  return '<div class="field-row"><label for="field-' + index + '">' + label + '</label><select data-field="' + index +
+    '" id="field-' + index + '"' + disabled + '><option value="">Elige una opción</option>' +
+    options.map(([value, name]) => '<option value="' + value + '"' + (draft.answer[index] === value ? ' selected' : '') +
+    '>' + name + '</option>').join('') + '</select></div>'
+}
+
+function symbolBoard(level) {
+  const options = Object.entries(symbols).map(([id, symbol]) => [id, symbol.name])
+  return '<div class="board field-list">' + level.cards.map((card, index) => choice(index, card.text, options)).join('') + '</div>'
+}
+
+function traceAnswers(level) {
+  return '<div class="field-list trace-answers">' + level.questions.map((question, index) =>
+    choice(index, question.prompt, question.options.map((text, option) => [option, text]))
+  ).join('') + '</div>'
+}
+
+function graphBoard(level, interactive) {
+  const view = level.nodes.map(node => {
+    const disabled = draft.solved || saving
+    const face = interactive
+      ? '<button type="button" class="node-face shape ' + node.type + (selected ? ' available' : '') +
+        '" data-act="node" data-key="' + node.id + '" aria-label="' + (selected ? 'Conectar a: ' : 'Bloque: ') +
+        node.text + '"' + (disabled ? ' disabled' : '') + '>' + node.text + '</button>'
+      : '<span class="node-face shape ' + node.type + '">' + node.text + '</span>'
+    const ports = interactive ? '<div class="ports">' + exits(node).map(port => {
+      const branch = port.split(':')[1]
+      const target = level.nodes.find(item => item.id === draft.answer[port])?.text
+      const label = branch === 'yes' ? 'Sí' : branch === 'no' ? 'No' : '↗'
+      const name = portName(level, port)
+      return '<button type="button" class="port' + (branch === 'no' ? ' negative' : '') + (target ? ' connected' : '') +
+        '" data-act="port" data-key="' + port + '" aria-pressed="' + (selected === port) +
+        '" aria-label="Seleccionar ' + name + (target ? ', conectada a ' + target : '') +
+        '" title="' + name + (target ? ' → ' + target : '') + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>'
+    }).join('') + '</div>' : ''
+    return '<div class="graph-node ' + node.id + '-node' + (testRun?.visited.includes(node.id) ? ' traced' : '') +
+      '" data-id="' + node.id + '" style="left:' + node.x + '%;top:' + node.y + '%">' + face + ports + '</div>'
+  }).join('')
+  let status = ''
+  if (interactive) {
+    const selectedName = selected ? 'Seleccionada ' + portName(level, selected) + '. Pulsa el bloque de destino.' : ''
+    const availableCases = level.samples.map((item, index) => '<button class="button" type="button" data-act="test" data-key="' + index +
+      '"' + (saving ? ' disabled' : '') + '>' + caseLabel(item.input, index) + '</button>').join('')
+    status = '<div class="graph-feedback"><p role="status">' + (selectedName || graphMessage || 'Pulsa ↗, Sí o No para elegir una salida.') +
+      '</p>' + (selected ? '<button class="text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
+      '</div><div class="test-cases" aria-label="Casos de prueba">' + availableCases + '</div>' + (testRun ? testResult(level) : '')
+  }
+  const accessibleRoute = interactive ? '' : '<ul class="sr-only" aria-label="Flechas del diagrama">' +
+    Object.entries(level.edges).map(([port, id]) => '<li>Desde ' + portName(level, port) + ' hacia ' +
+      level.nodes.find(node => node.id === id).text + '</li>').join('') + '</ul>'
+  return '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
+    (level.height ?? 365) + 'px"><svg class="graph-svg" aria-hidden="true"></svg>' + view + '</div></div></div>' + accessibleRoute + status
+}
+
+function caseLabel(input, index) {
+  const data = Object.entries(input).map(([key, value]) => key + ' = ' + formatInput(value)).join(', ')
+  return 'Probar ' + (data || 'caso ' + (index + 1))
+}
+
+function formatInput(value) {
+  if (Array.isArray(value)) return '[' + value.join(', ') + ']'
+  if (typeof value === 'boolean') return value ? 'sí' : 'no'
+  return String(value)
+}
+
+function testResult(level) {
+  let result
+  if (testRun.status === 'loop') result = 'El recorrido se ha detenido tras 80 pasos. Revisa el retorno y la condición del bucle.'
+  else if (testRun.status === 'incomplete') result = 'El recorrido se detuvo en ' + portName(level, testRun.port) + '.'
+  else {
+    const actual = testRun.output.length ? testRun.output.join(', ') : 'sin salida'
+    const expected = testRun.expected.join(', ')
+    result = 'Salida: ' + actual + ' · Esperada: ' + expected + (actual === expected ? ' ✓' : '')
+  }
+  const route = testRun.visited.slice(0, 20).map(id => level.nodes.find(node => node.id === id).text)
+  if (testRun.visited.length > route.length) route.push('…')
+  return '<div class="test-run"><p role="status">' + result + '</p><details><summary>Ver recorrido</summary><p>' + route.join(' → ') + '</p></details></div>'
+}
+
+function drawGraph(canvas, level, edges) {
+  const svg = canvas.querySelector('svg')
+  const bounds = canvas.getBoundingClientRect()
+  if (!bounds.width || !bounds.height) return
+  const arrow = (id, color) => '<marker id="' + id + '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="' + color + '"/></marker>'
+  svg.innerHTML = '<defs>' + arrow('arrow-positive', '#4a8867') + arrow('arrow-negative', '#a6642d') + '</defs>'
+  const frames = new Map([...canvas.querySelectorAll('.graph-node')].map(wrapper => {
+    const rect = wrapper.querySelector('.shape').getBoundingClientRect()
+    return [wrapper.dataset.id, {
+      x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top,
+      w: rect.width / 2, h: rect.height / 2
+    }]
+  }))
+  for (const [port, targetId] of Object.entries(edges)) {
+    const [sourceId, branch] = port.split(':')
+    const source = frames.get(sourceId)
+    const target = frames.get(targetId)
+    if (!source || !target) continue
+    const route = level.routes?.[port + '>' + targetId] ?? (level.edges[port] === targetId ? level.routes?.[port] : null)
+    const bends = (route ?? []).map(([x, y]) => ({ x: x * bounds.width / 100, y: y * bounds.height / 100 }))
+    const negative = branch === 'no'
+    const from = boundary(source, bends[0] ?? target, Boolean(branch), 2)
+    const targetType = level.nodes.find(node => node.id === targetId).type
+    const to = boundary(target, bends.at(-1) ?? source, targetType === 'decision', 5)
+    const points = [from, ...bends, to]
+    const path = points.map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y).join(' ')
+    svg.insertAdjacentHTML('beforeend', '<path d="' + path + '" class="wire' + (negative ? ' negative' : '') +
+      '" marker-end="url(#arrow-' + (negative ? 'negative' : 'positive') + ')"/>')
+    const following = points[1]
+    if (branch && (level.kind === 'trace' || Math.abs(following.x - from.x) > 65)) {
+      svg.insertAdjacentHTML('beforeend', '<text class="wire-label' + (negative ? ' negative' : '') + '" x="' +
+        ((following.x + from.x) / 2 + 5) + '" y="' + ((following.y + from.y) / 2 - 4) + '">' + (negative ? 'No' : 'Sí') + '</text>')
+    }
+  }
+}
+
+function boundary(frame, towards, diamond, padding) {
+  const dx = towards.x - frame.x
+  const dy = towards.y - frame.y
+  const x = Math.abs(dx) / (frame.w + padding)
+  const y = Math.abs(dy) / (frame.h + padding)
+  const ratio = (diamond ? x + y : Math.max(x, y)) || 1
+  return { x: frame.x + dx / ratio, y: frame.y + dy / ratio }
+}
+
+function openLevel(index) {
+  if (saving || index > Object.keys(progress).length || index >= levels.length) return
+  active = index
+  newDraft()
+  render('heading')
+  mission.scrollIntoView({ block: 'nearest' })
+}
+
+function boardAction(action, key) {
+  const level = levels[active]
+  if (action === 'test') {
+    const sample = level.samples[key]
+    testRun = { ...simulate(level, draft.answer, sample.input), expected: sample.output }
+    return '[data-act="test"][data-key="' + key + '"]'
+  }
+  if (action === 'place') {
+    draft.answer.push(key)
+    return '[data-act="place"]'
+  }
+  if (action === 'unplace') {
+    draft.answer = draft.answer.filter(id => id !== key)
+    return '[data-act="place"][data-key="' + key + '"]'
+  }
+  if (action === 'port') {
+    selected = selected === key ? '' : key
+    graphMessage = ''
+    return '[data-act="port"][data-key="' + key + '"]'
+  }
+  if (action === 'node') {
+    if (!selected) {
+      graphMessage = 'Elige primero la salida ↗, Sí o No de un bloque.'
+      return '[data-act="node"][data-key="' + key + '"]'
+    }
+    if (selected.split(':')[0] === key || key === 'start') {
+      graphMessage = key === 'start' ? 'Inicio no recibe flechas.' : 'Conecta la flecha a otro bloque.'
+      selected = ''
+      return '[data-act="node"][data-key="' + key + '"]'
+    }
+    const port = selected
+    draft.answer[port] = key
+    graphMessage = 'Flecha guardada: ' + portName(level, port) + ' → ' + level.nodes.find(node => node.id === key).text + '.'
+    selected = ''
+    testRun = undefined
+    return '[data-act="port"][data-key="' + port + '"]'
+  }
+  if (action === 'disconnect' || action === 'cancel') {
+    const port = selected
+    if (action === 'disconnect') {
+      delete draft.answer[port]
+      testRun = undefined
+      graphMessage = 'Flecha retirada.'
+    }
+    selected = ''
+    return '[data-act="port"][data-key="' + port + '"]'
+  }
+}
+
+async function checkMission() {
+  const level = levels[active]
+  const mistake = checkAnswer(level, draft.answer)
+  if (mistake) {
+    draft.mistakes++
+    draft.feedback = { style: 'warn', title: 'Revisa tu circuito', message: mistake }
+    renderMission('feedback')
+    return
+  }
+  const stars = scoreFor(draft.mistakes, draft.hint)
+  const key = 'l' + (active + 1)
+  const previous = progress[key] ?? 0
+  const saved = { ...progress, [key]: Math.max(previous, stars) }
+  let storageWarning = ''
+  if (demo) {
+    progress = saved
+    try {
+      localStorage.setItem(progressKey, JSON.stringify(saved))
+    } catch {
+      storageWarning = ' El navegador no ha permitido conservar el avance al cerrar la página.'
+    }
+  } else {
+    const version = authVersion
+    saving = true
+    renderMission()
+    try {
+      const remote = await session.save(account, key, stars)
+      if (version !== authVersion) return
+      progress = normalizeProgress(remote)
+    } catch {
+      if (version !== authVersion) return
+      saving = false
+      draft.feedback = { style: 'info', title: 'Circuito correcto', message: 'No se pudo guardar tu avance. Pulsa Comprobar para volver a intentarlo.' }
+      renderMission('feedback')
+      return
+    }
+    saving = false
+  }
+  draft.solved = true
+  const reward = stars > previous ? ' · +' + ((stars - previous) * 100) + ' XP' : ''
+  const ending = active === levels.length - 1 ? ' Has completado los diez retos y ganado la insignia Circuito maestro.' : ''
+  draft.feedback = {
+    style: 'good', title: (ending ? 'Ruta completada' : 'Reto superado') + ' · ' + '★'.repeat(stars) + reward,
+    message: level.explanation + ending + storageWarning
+  }
+  render('feedback')
+}
+
+mission.addEventListener('change', event => {
+  const input = event.target.closest('select[data-field]')
+  if (!input || saving || draft.solved) return
+  draft.answer[input.dataset.field] = input.value && levels[active].kind === 'trace' ? Number(input.value) : input.value
+  draft.feedback = null
+  get('feedback').replaceChildren()
+})
+
+mission.addEventListener('click', event => {
+  const button = event.target.closest('button[data-act]')
+  if (!button || saving) return
+  const { act, key } = button.dataset
+  if (act === 'next') return openLevel(active + 1)
+  if (act === 'check') return checkMission()
+  if (act === 'restart') {
+    newDraft()
+    renderMission('heading')
+    return
+  }
+  if (act === 'hint') {
+    draft.hint = true
+    draft.feedback = { style: 'info', title: 'Pista', message: levels[active].hint }
+    renderMission('feedback')
+    return
+  }
+  if (draft.solved && act !== 'test') return
+  draft.feedback = null
+  const focus = boardAction(act, key)
+  renderMission(focus)
+})
+
+get('level-map').addEventListener('click', event => {
+  const button = event.target.closest('[data-level]')
+  if (button) openLevel(Number(button.dataset.level))
+})
+
+get('symbol-list').innerHTML = Object.entries(symbols).map(([type, symbol]) =>
+  '<div class="symbol-entry"><span class="shape ' + type + '">' + symbol.name + '</span><span>' + symbol.description + '</span></div>'
+).join('')
+for (const id of ['guide', 'footer-guide']) get(id).onclick = () => get('symbol-guide').showModal()
+get('profile').onclick = () => get('profile-dialog').showModal()
+get('logout').onclick = logout
+
+if (demo) begin(readDemo())
+else initializeAuth()

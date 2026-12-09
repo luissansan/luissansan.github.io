@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedGoogleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function enrolled() {
+      return verifiedGoogleUser()
+        && get(/databases/$(database)/documents/classMembers/$(request.auth.token.email)).data.enabled == true;
+    }
+
+    function score(levels, key) {
+      return levels.get(key, 0);
+    }
+
+    function validScore(levels, key, prevScore) {
+      return !(key in levels) || (score(levels, key) in [1, 2, 3] && prevScore > 0);
+    }
+
+    function validProgress(old) {
+      let levels = request.resource.data.levels;
+      return request.resource.data.keys().hasOnly(['levels'])
+        && levels is map
+        && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+        && validScore(levels, 'l1', 1)
+        && validScore(levels, 'l2', score(levels, 'l1'))
+        && validScore(levels, 'l3', score(levels, 'l2'))
+        && validScore(levels, 'l4', score(levels, 'l3'))
+        && validScore(levels, 'l5', score(levels, 'l4'))
+        && validScore(levels, 'l6', score(levels, 'l5'))
+        && validScore(levels, 'l7', score(levels, 'l6'))
+        && validScore(levels, 'l8', score(levels, 'l7'))
+        && validScore(levels, 'l9', score(levels, 'l8'))
+        && validScore(levels, 'l10', score(levels, 'l9'))
+        && score(levels, 'l1') >= score(old, 'l1')
+        && score(levels, 'l2') >= score(old, 'l2')
+        && score(levels, 'l3') >= score(old, 'l3')
+        && score(levels, 'l4') >= score(old, 'l4')
+        && score(levels, 'l5') >= score(old, 'l5')
+        && score(levels, 'l6') >= score(old, 'l6')
+        && score(levels, 'l7') >= score(old, 'l7')
+        && score(levels, 'l8') >= score(old, 'l8')
+        && score(levels, 'l9') >= score(old, 'l9')
+        && score(levels, 'l10') >= score(old, 'l10');
+    }
+
+    match /classMembers/{email} {
+      allow get: if verifiedGoogleUser() && request.auth.token.email == email;
+    }
+
+    match /classProgress/{uid} {
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validProgress({});
+      allow update: if enrolled() && request.auth.uid == uid && validProgress(resource.data.levels);
+    }
+  }
+}

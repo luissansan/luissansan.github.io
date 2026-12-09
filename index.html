@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141b1a">
+  <title>Circuito · Diagramas de flujo</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir a los retos</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Circuito, inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
+        <span>Circuito<span class="brand-dot">.</span></span>
+      </a>
+      <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
+      <div class="header-actions">
+        <button class="header-guide" id="guide" type="button"><span aria-hidden="true">▤</span> Guía de símbolos</button>
+        <button class="profile-button" id="profile" type="button" hidden></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="beacon"></span> DIAGRAMAS DE FLUJO</p>
+        <h1 id="main-title">Domina el flujo<span>.</span></h1>
+        <p>Ordena pasos, conecta decisiones y pon a prueba tus algoritmos en 10 retos.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 410 200" fill="none">
+          <defs>
+            <marker id="hero-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M1 1L6 4L1 7" fill="none" stroke="#92c8a9" stroke-width="1.25" />
+            </marker>
+          </defs>
+          <path d="M13 21h35m-17-17v34m327 137h36m-18-18v36M364 18h14m-7-7v14M57 170h14m-7-7v14" stroke="#60806e" stroke-opacity=".55"/>
+          <path d="M53 88h61m94 0h62m-109 34v31h105" stroke="#92c8a9" stroke-width="1.7" marker-end="url(#hero-arrow)"/>
+          <rect x="4" y="72" width="49" height="32" rx="16" stroke="#a8eac2" stroke-width="1.5" fill="#263930"/>
+          <circle cx="28" cy="88" r="4" fill="#a8eac2"/>
+          <path d="M161 51l51 37-51 37-51-37z" fill="#d9f89b" stroke="#d9f89b" stroke-width="1.5"/>
+          <path d="M151 87l7 7 12-13" stroke="#26351c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="273" y="72" width="81" height="32" rx="6" fill="#283a32" stroke="#9cd6b7" stroke-width="1.5"/>
+          <path d="M290 88h16m5 0h25" stroke="#ade7c5" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="273" y="137" width="81" height="32" rx="6" fill="#342e22" stroke="#ffc98d" stroke-width="1.5"/>
+          <path d="M290 153h35" stroke="#ffc98d" stroke-width="1.5" stroke-linecap="round"/>
+          <text x="231" y="77">SÍ</text><text x="178" y="145">NO</text>
+          <path d="M354 88h26m-26 65h26" stroke="#7ea58e" stroke-dasharray="3 4"/>
+        </svg>
+      </div>
+    </section>
+
+    <section id="gate" class="gate" aria-live="polite">
+      <div class="gate-mark" aria-hidden="true">↳</div>
+      <div>
+        <h2>Cargando Circuito…</h2>
+        <p>Un momento, estamos preparando los retos.</p>
+      </div>
+    </section>
+    <div class="workspace" id="workspace" hidden>
+      <aside class="sidebar" aria-labelledby="route-title">
+        <div class="sidebar-top">
+          <h2 id="route-title">Ruta de niveles</h2>
+          <span id="level-progress" class="count"></span>
+          <progress id="progress-bar" value="0" max="10" aria-label="Niveles completados"></progress>
+        </div>
+        <nav id="level-map" aria-label="Niveles"></nav>
+      </aside>
+
+      <div class="play-column">
+        <div class="stats" id="stats"></div>
+        <section class="mission" id="mission" aria-labelledby="mission-title"></section>
+        <section id="badges" class="badges" aria-labelledby="badges-title"></section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><button type="button" id="footer-guide">Ver guía de símbolos</button></div></footer>
+
+  <dialog id="symbol-guide" aria-labelledby="guide-title">
+    <div class="dialog-body">
+      <form method="dialog"><button class="close" type="submit" aria-label="Cerrar guía">×</button></form>
+      <h2 id="guide-title">Guía de símbolos</h2>
+      <div id="symbol-list" class="symbol-list"></div>
+      <p class="guide-arrows">Las flechas marcan el orden. Si una flecha vuelve a un bloque anterior, puede formar un bucle.</p>
+    </div>
+  </dialog>
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-body">
+      <form method="dialog"><button class="close" type="submit" aria-label="Cerrar">×</button></form>
+      <h2 id="profile-title">Tu sesión</h2>
+      <p id="profile-detail"></p>
+      <button id="logout" type="button" class="button secondary">Cerrar sesión</button>
+    </div>
+  </dialog>
+  <noscript><p class="shell">Activa JavaScript para jugar a Circuito.</p></noscript>
+</body>
+</html>
