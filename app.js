@@ -18,6 +18,8 @@ let selected = ''
 let graphMessage = ''
 let testRun
 let graphObserver
+let blockDrag
+let draggedButton
 let session
 let account
 let saving = false
@@ -27,6 +29,7 @@ function newDraft() {
   const level = levels[active]
   draft = {
     answer: level.kind === 'graph' ? { ...level.initial } : [],
+    positions: {},
     hint: false, mistakes: 0, feedback: null, solved: false
   }
   selected = ''
@@ -163,6 +166,7 @@ function formatNumber(number) {
 
 function renderMission(focus) {
   const previousScroll = mission.querySelector('.graph-scroll')?.scrollLeft ?? 0
+  blockDrag = undefined
   graphObserver?.disconnect()
   const level = levels[active]
   const activity = {
@@ -198,8 +202,14 @@ function renderMission(focus) {
   if (graph) {
     graph.parentElement.scrollLeft = previousScroll
     const edges = level.kind === 'trace' ? level.edges : draft.answer
-    drawGraph(graph, level, edges)
-    graphObserver = new ResizeObserver(() => drawGraph(graph, level, edges))
+    const renderGraph = () => {
+      for (const [id, position] of Object.entries(draft.positions)) {
+        positionBlock(graph, graph.querySelector('[data-id="' + id + '"]'), position)
+      }
+      drawGraph(graph, level, edges)
+    }
+    renderGraph()
+    graphObserver = new ResizeObserver(renderGraph)
     graphObserver.observe(graph)
   }
   if (focus === 'heading') {
@@ -255,8 +265,8 @@ function graphBoard(level, interactive) {
     const disabled = draft.solved || saving
     const face = interactive
       ? '<button type="button" class="node-face shape ' + node.type + (selected ? ' available' : '') +
-        '" data-act="node" data-key="' + node.id + '" aria-label="' + (selected ? 'Conectar a: ' : 'Bloque: ') +
-        node.text + '"' + (disabled ? ' disabled' : '') + '>' + node.text + '</button>'
+        '" data-act="node" data-key="' + node.id + '" aria-describedby="graph-move-instruction" aria-label="' +
+        (selected ? 'Conectar a: ' : 'Bloque: ') + node.text + '"' + (saving ? ' disabled' : '') + '>' + node.text + '</button>'
       : '<span class="node-face shape ' + node.type + '">' + node.text + '</span>'
     const ports = interactive ? '<div class="ports">' + exits(node).map(port => {
       const branch = port.split(':')[1]
@@ -278,12 +288,15 @@ function graphBoard(level, interactive) {
       '"' + (saving ? ' disabled' : '') + '>' + caseLabel(item.input, index) + '</button>').join('')
     status = '<div class="graph-feedback"><p role="status">' + (selectedName || graphMessage || 'Pulsa ↗, Sí o No para elegir una salida.') +
       '</p>' + (selected ? '<button class="text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
+      '<button class="text-button" type="button" data-act="restore-layout"' +
+      (Object.keys(draft.positions).length && !saving ? '' : ' hidden') + '>Restaurar posiciones</button>' +
       '</div><div class="test-cases" aria-label="Casos de prueba">' + availableCases + '</div>' + (testRun ? testResult(level) : '')
   }
   const accessibleRoute = interactive ? '' : '<ul class="sr-only" aria-label="Flechas del diagrama">' +
     Object.entries(level.edges).map(([port, id]) => '<li>Desde ' + portName(level, port) + ' hacia ' +
       level.nodes.find(node => node.id === id).text + '</li>').join('') + '</ul>'
-  return '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
+  const movementHelp = interactive ? '<p class="instruction graph-move-instruction" id="graph-move-instruction">Arrastra un bloque para moverlo. Con el teclado, selecciónalo con Tab y usa las flechas.</p>' : ''
+  return movementHelp + '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
     (level.height ?? 365) + 'px"><svg class="graph-svg" aria-hidden="true"></svg>' + view + '</div></div></div>' + accessibleRoute + status
 }
 
@@ -330,7 +343,8 @@ function drawGraph(canvas, level, edges) {
     const source = frames.get(sourceId)
     const target = frames.get(targetId)
     if (!source || !target) continue
-    const route = level.routes?.[port + '>' + targetId] ?? (level.edges[port] === targetId ? level.routes?.[port] : null)
+    const moved = level.kind === 'graph' && (draft.positions[sourceId] || draft.positions[targetId])
+    const route = moved ? null : level.routes?.[port + '>' + targetId] ?? (level.edges[port] === targetId ? level.routes?.[port] : null)
     const bends = (route ?? []).map(([x, y]) => ({ x: x * bounds.width / 100, y: y * bounds.height / 100 }))
     const negative = branch === 'no'
     const from = boundary(source, bends[0] ?? target, Boolean(branch), 2)
@@ -341,7 +355,7 @@ function drawGraph(canvas, level, edges) {
     svg.insertAdjacentHTML('beforeend', '<path d="' + path + '" class="wire' + (negative ? ' negative' : '') +
       '" marker-end="url(#arrow-' + (negative ? 'negative' : 'positive') + ')"/>')
     const following = points[1]
-    if (branch && (level.kind === 'trace' || Math.abs(following.x - from.x) > 65)) {
+    if (branch && (moved || level.kind === 'trace' || Math.abs(following.x - from.x) > 65)) {
       svg.insertAdjacentHTML('beforeend', '<text class="wire-label' + (negative ? ' negative' : '') + '" x="' +
         ((following.x + from.x) / 2 + 5) + '" y="' + ((following.y + from.y) / 2 - 4) + '">' + (negative ? 'No' : 'Sí') + '</text>')
     }
@@ -356,6 +370,81 @@ function boundary(frame, towards, diamond, padding) {
   const ratio = (diamond ? x + y : Math.max(x, y)) || 1
   return { x: frame.x + dx / ratio, y: frame.y + dy / ratio }
 }
+
+function positionBlock(graph, block, position) {
+  const margin = 4
+  const halfWidth = block.offsetWidth / 2
+  const halfHeight = block.offsetHeight / 2
+  const portsHeight = block.querySelector('.ports')?.offsetHeight ?? 0
+  const width = graph.clientWidth
+  const height = graph.clientHeight
+  const x = Math.max(halfWidth + margin, Math.min(position.x * width, width - halfWidth - margin))
+  const y = Math.max(halfHeight + margin, Math.min(position.y * height, height - halfHeight - portsHeight - margin))
+  block.style.left = x + 'px'
+  block.style.top = y + 'px'
+}
+
+function moveBlock(button, clientX, clientY) {
+  const graph = button.closest('.graph-canvas')
+  const block = button.closest('.graph-node')
+  const bounds = graph.getBoundingClientRect()
+  const position = {
+    x: Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width)),
+    y: Math.max(0, Math.min(1, (clientY - bounds.top) / bounds.height))
+  }
+  draft.positions[block.dataset.id] = position
+  positionBlock(graph, block, position)
+  drawGraph(graph, levels[active], draft.answer)
+  mission.querySelector('[data-act="restore-layout"]').hidden = false
+}
+
+mission.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return
+  draggedButton = undefined
+  const button = event.target.closest('button[data-act="node"]:not(:disabled)')
+  if (!button) return
+  const bounds = button.getBoundingClientRect()
+  blockDrag = {
+    button, pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+    offsetX: event.clientX - (bounds.left + bounds.width / 2),
+    offsetY: event.clientY - (bounds.top + bounds.height / 2)
+  }
+  button.setPointerCapture(event.pointerId)
+})
+
+mission.addEventListener('pointermove', event => {
+  if (blockDrag?.pointerId !== event.pointerId) return
+  const { button, x, y, offsetX, offsetY } = blockDrag
+  if (!draggedButton && Math.hypot(event.clientX - x, event.clientY - y) < 6) return
+  draggedButton = button
+  button.closest('.graph-node').classList.add('is-dragging')
+  moveBlock(button, event.clientX - offsetX, event.clientY - offsetY)
+})
+
+function endBlockDrag(event) {
+  if (blockDrag?.pointerId !== event.pointerId) return
+  blockDrag.button.closest('.graph-node').classList.remove('is-dragging')
+  blockDrag = undefined
+}
+
+mission.addEventListener('pointerup', endBlockDrag)
+mission.addEventListener('pointercancel', endBlockDrag)
+mission.addEventListener('lostpointercapture', endBlockDrag)
+
+const blockDirections = new Map([
+  ['ArrowLeft', [-1, 0]], ['ArrowRight', [1, 0]], ['ArrowUp', [0, -1]], ['ArrowDown', [0, 1]]
+])
+
+mission.addEventListener('keydown', event => {
+  const button = event.target.closest('button[data-act="node"]:not(:disabled)')
+  const direction = blockDirections.get(event.key)
+  if (!button || !direction) return
+  event.preventDefault()
+  const bounds = button.getBoundingClientRect()
+  const step = event.shiftKey ? 24 : 8
+  moveBlock(button, bounds.left + bounds.width / 2 + direction[0] * step,
+    bounds.top + bounds.height / 2 + direction[1] * step)
+})
 
 function openLevel(index) {
   if (saving || index > Object.keys(progress).length || index >= levels.length) return
@@ -473,12 +562,21 @@ mission.addEventListener('change', event => {
 mission.addEventListener('click', event => {
   const button = event.target.closest('button[data-act]')
   if (!button || saving) return
+  if (button === draggedButton && event.detail !== 0) {
+    draggedButton = undefined
+    return
+  }
   const { act, key } = button.dataset
   if (act === 'next') return openLevel(active + 1)
   if (act === 'check') return checkMission()
   if (act === 'restart') {
     newDraft()
     renderMission('heading')
+    return
+  }
+  if (act === 'restore-layout') {
+    draft.positions = {}
+    renderMission('[data-act="node"]')
     return
   }
   if (act === 'hint') {

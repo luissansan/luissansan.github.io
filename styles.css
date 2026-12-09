@@ -111,6 +111,7 @@ button.shape.io:focus-visible, button.shape.decision:focus-visible { outline-off
 .trace-answers { margin-top: 12px; }
 .graph-scroll { overflow-x: auto; padding: 2px; }
 .graph-board { padding: 0; overflow: hidden; }
+.graph-move-instruction { margin-top: -7px; }
 .graph-canvas { position: relative; width: 100%; min-width: 418px; }
 .graph-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .graph-node { position: absolute; width: min(23%, 145px); transform: translate(-50%, -50%); z-index: 1; }
@@ -119,6 +120,9 @@ button.shape.io:focus-visible, button.shape.decision:focus-visible { outline-off
 .graph-node .shape { width: 100%; min-height: 34px; font-size: 11px; }
 .graph-node .shape.decision { min-height: 68px; font-size: 10.5px; }
 .graph-node .shape.io { min-height: 35px; }
+.graph-node button.node-face:not(:disabled) { touch-action: none; user-select: none; cursor: grab; }
+.graph-node.is-dragging { z-index: 2; }
+.graph-node.is-dragging button.node-face:not(:disabled) { cursor: grabbing; }
 .graph-node.traced .shape { color: #194032; background: #d6f3a5; }
 .graph-node .ports { display: flex; justify-content: center; gap: 3px; position: absolute; inset-inline: 0; top: calc(100% + 1px); pointer-events: none; }
 .graph-node .port { pointer-events: auto; padding: 1px 5px; min-height: 24px; min-width: 28px; font: 700 10px var(--mono); border: 1px solid #90ab98; color: #234e37; background: #fff; border-radius: 5px; }
