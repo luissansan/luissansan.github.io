@@ -135,7 +135,7 @@ function passwordSetupGate(user, version) {
 
 async function initializeAuth() {
   try {
-    const { connect } = await import('./cloud.js')
+    const { connect } = await import('./cloud.js?v=acceso-aula')
     session = await connect(firebaseConfig)
     session.observe(async user => {
       const version = ++authVersion
