@@ -137,6 +137,10 @@ button.shape.io:focus-visible, button.shape.decision:focus-visible { outline-off
 .wire.negative { stroke: #a6642d; stroke-dasharray: 4 3; }
 .wire-label { font: 700 10px var(--mono); fill: #275b3f; paint-order: stroke; stroke: #f7faf6; stroke-width: 5px; stroke-linejoin: round; }
 .wire-label.negative { fill: #844b21; }
+.wire-hit { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; }
+.wire-action { cursor: pointer; }
+.wire-action .wire-label { pointer-events: visiblePainted; user-select: none; }
+.wire-action:hover .wire { stroke-width: 3; }
 .graph-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; margin: 5px 1px 0; font-size: 12px; color: var(--muted); }
 .graph-feedback p { margin: 0; }
 .text-button { border: 0; background: transparent; color: #2c6548; padding: 5px; font-size: 12px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }

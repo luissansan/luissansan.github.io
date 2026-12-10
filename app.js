@@ -286,7 +286,7 @@ function graphBoard(level, interactive) {
     const selectedName = selected ? 'Seleccionada ' + portName(level, selected) + '. Pulsa el bloque de destino.' : ''
     const availableCases = level.samples.map((item, index) => '<button class="button" type="button" data-act="test" data-key="' + index +
       '"' + (saving ? ' disabled' : '') + '>' + caseLabel(item.input, index) + '</button>').join('')
-    status = '<div class="graph-feedback"><p role="status">' + (selectedName || graphMessage || 'Pulsa ↗, Sí o No para elegir una salida.') +
+    status = '<div class="graph-feedback"><p role="status">' + (graphMessage || selectedName || 'Pulsa ↗, Sí o No para elegir una salida.') +
       '</p>' + (selected ? '<button class="text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
       '<button class="text-button" type="button" data-act="restore-layout"' +
       (Object.keys(draft.positions).length && !saving ? '' : ' hidden') + '>Restaurar posiciones</button>' +
@@ -295,7 +295,8 @@ function graphBoard(level, interactive) {
   const accessibleRoute = interactive ? '' : '<ul class="sr-only" aria-label="Flechas del diagrama">' +
     Object.entries(level.edges).map(([port, id]) => '<li>Desde ' + portName(level, port) + ' hacia ' +
       level.nodes.find(node => node.id === id).text + '</li>').join('') + '</ul>'
-  const movementHelp = interactive ? '<p class="instruction graph-move-instruction" id="graph-move-instruction">Arrastra un bloque para moverlo. Con el teclado, selecciónalo con Tab y usa las flechas.</p>' : ''
+  const movementHelp = interactive ? '<p class="instruction graph-move-instruction" id="graph-move-instruction">Arrastra un bloque para moverlo. Con el teclado, selecciónalo con Tab y usa las flechas.' +
+    (draft.solved ? '' : ' Pulsa una flecha del diagrama para quitarla.') + '</p>' : ''
   return movementHelp + '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
     (level.height ?? 365) + 'px"><svg class="graph-svg" aria-hidden="true"></svg>' + view + '</div></div></div>' + accessibleRoute + status
 }
@@ -331,6 +332,7 @@ function drawGraph(canvas, level, edges) {
   if (!bounds.width || !bounds.height) return
   const arrow = (id, color) => '<marker id="' + id + '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="' + color + '"/></marker>'
   svg.innerHTML = '<defs>' + arrow('arrow-positive', '#4a8867') + arrow('arrow-negative', '#a6642d') + '</defs>'
+  const editable = level.kind === 'graph' && !draft.solved && !saving
   const frames = new Map([...canvas.querySelectorAll('.graph-node')].map(wrapper => {
     const rect = wrapper.querySelector('.shape').getBoundingClientRect()
     return [wrapper.dataset.id, {
@@ -346,19 +348,32 @@ function drawGraph(canvas, level, edges) {
     const moved = level.kind === 'graph' && (draft.positions[sourceId] || draft.positions[targetId])
     const route = moved ? null : level.routes?.[port + '>' + targetId] ?? (level.edges[port] === targetId ? level.routes?.[port] : null)
     const bends = (route ?? []).map(([x, y]) => ({ x: x * bounds.width / 100, y: y * bounds.height / 100 }))
+    const gap = target.y - target.h - source.y - source.h
+    // Leave room to click short vertical arrows below their source buttons.
+    if (level.kind === 'graph' && !bends.length && target.y > source.y &&
+      Math.abs(target.x - source.x) < 20 && gap < 45) {
+      const offset = branch ? 44 : 32
+      const direction = branch === 'no' || source.x + offset > bounds.width - 12 ? -1 : 1
+      bends.push({ x: Math.max(12, source.x + direction * offset), y: source.y + source.h + gap / 2 })
+    }
     const negative = branch === 'no'
     const from = boundary(source, bends[0] ?? target, Boolean(branch), 2)
     const targetType = level.nodes.find(node => node.id === targetId).type
     const to = boundary(target, bends.at(-1) ?? source, targetType === 'decision', 5)
     const points = [from, ...bends, to]
     const path = points.map((point, index) => (index ? 'L' : 'M') + point.x + ',' + point.y).join(' ')
-    svg.insertAdjacentHTML('beforeend', '<path d="' + path + '" class="wire' + (negative ? ' negative' : '') +
-      '" marker-end="url(#arrow-' + (negative ? 'negative' : 'positive') + ')"/>')
+    let markup = '<path d="' + path + '" class="wire' + (negative ? ' negative' : '') +
+      '" marker-end="url(#arrow-' + (negative ? 'negative' : 'positive') + ')"/>'
     const following = points[1]
     if (branch && (moved || level.kind === 'trace' || Math.abs(following.x - from.x) > 65)) {
-      svg.insertAdjacentHTML('beforeend', '<text class="wire-label' + (negative ? ' negative' : '') + '" x="' +
-        ((following.x + from.x) / 2 + 5) + '" y="' + ((following.y + from.y) / 2 - 4) + '">' + (negative ? 'No' : 'Sí') + '</text>')
+      markup += '<text class="wire-label' + (negative ? ' negative' : '') + '" x="' +
+        ((following.x + from.x) / 2 + 5) + '" y="' + ((following.y + from.y) / 2 - 4) + '">' + (negative ? 'No' : 'Sí') + '</text>'
     }
+    if (editable) {
+      markup = '<g class="wire-action" data-act="disconnect" data-key="' + port + '">' +
+        '<title>Quitar flecha</title><path class="wire-hit" d="' + path + '"/>' + markup + '</g>'
+    }
+    svg.insertAdjacentHTML('beforeend', markup)
   }
 }
 
@@ -492,13 +507,15 @@ function boardAction(action, key) {
     return '[data-act="port"][data-key="' + port + '"]'
   }
   if (action === 'disconnect' || action === 'cancel') {
-    const port = selected
+    const port = key ?? selected
     if (action === 'disconnect') {
       delete draft.answer[port]
       testRun = undefined
-      graphMessage = 'Flecha retirada.'
+      graphMessage = key ? 'Flecha retirada. Pulsa el nuevo destino.' : 'Flecha retirada.'
+    } else {
+      graphMessage = ''
     }
-    selected = ''
+    selected = action === 'disconnect' && key ? port : ''
     return '[data-act="port"][data-key="' + port + '"]'
   }
 }
@@ -560,7 +577,7 @@ mission.addEventListener('change', event => {
 })
 
 mission.addEventListener('click', event => {
-  const button = event.target.closest('button[data-act]')
+  const button = event.target.closest('[data-act]')
   if (!button || saving) return
   if (button === draggedButton && event.detail !== 0) {
     draggedButton = undefined
