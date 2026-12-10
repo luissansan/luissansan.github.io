@@ -1,8 +1,9 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'
 import {
-  browserSessionPersistence, getAuth, GoogleAuthProvider, onAuthStateChanged, setPersistence, signInWithPopup, signOut
+  browserSessionPersistence, getAuth, GoogleAuthProvider, onAuthStateChanged, setPersistence,
+  signInWithEmailAndPassword, signInWithPopup, signOut, updatePassword
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js'
-import { doc, getDocFromServer, getFirestore, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
+import { doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 
 export async function connect(config) {
   const app = initializeApp(config)
@@ -12,15 +13,34 @@ export async function connect(config) {
   provider.setCustomParameters({ prompt: 'select_account' })
   await setPersistence(auth, browserSessionPersistence)
   const gameDocument = (user, gameId) => doc(db, 'players', user.uid, 'gameProgress', gameId)
+  const activationDocument = user => doc(db, 'passwordActivations', user.uid)
 
   return {
     observe: callback => onAuthStateChanged(auth, callback),
     signIn: () => signInWithPopup(auth, provider),
+    signInWithPassword: (email, password) => signInWithEmailAndPassword(auth, email, password),
     signOut: () => signOut(auth),
     async checkEnrollment(user) {
-      if (!user.emailVerified || !user.email) throw notEnrolled()
-      const access = await getDocFromServer(doc(db, 'classMembers', user.email))
-      if (access.data()?.enabled !== true) throw notEnrolled()
+      const { signInProvider } = await user.getIdTokenResult()
+      const passwordAccount = signInProvider === 'password'
+      if (!user.email || (!passwordAccount && !user.emailVerified)) throw notEnrolled()
+      try {
+        const access = await getDocFromServer(doc(db, 'classMembers', user.email))
+        if (access.data()?.enabled !== true) throw notEnrolled()
+        return passwordAccount && !(await getDocFromServer(activationDocument(user))).exists()
+      } catch (error) {
+        if (error.code === 'permission-denied') throw notEnrolled()
+        throw error
+      }
+    },
+    async completePasswordSetup(user, password) {
+      await updatePassword(user, password)
+      const ref = activationDocument(user)
+      await runTransaction(db, async transaction => {
+        if (!(await transaction.get(ref)).exists()) {
+          transaction.set(ref, { completedAt: serverTimestamp() })
+        }
+      })
     },
     async loadProgress(user, gameId) {
       const saved = await getDocFromServer(gameDocument(user, gameId))

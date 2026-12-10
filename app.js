@@ -46,28 +46,91 @@ function showGate(title, copy, options = '') {
 }
 
 function loginGate(message = '') {
-  showGate('Inicia sesión para jugar', 'Entra con la cuenta de Google autorizada por tu profesor. Tu avance se guarda al superar cada reto y podrás retomarlo en otro dispositivo.',
-    '<div class="controls"><button type="button" class="button primary" id="login">' +
-    (session ? 'Entrar con Google' : 'Reintentar conexión') + '</button></div><p class="feedback" id="login-status" role="status"></p>')
-  get('login-status').textContent = message
-  get('login').onclick = async event => {
-    event.currentTarget.disabled = true
-    if (!session) {
-      await initializeAuth()
-      return
+  if (!session) {
+    showGate('Inicia sesión para jugar', message, '<button type="button" class="button primary" id="login">Reintentar conexión</button>')
+    get('login').onclick = () => {
+      get('login').disabled = true
+      return initializeAuth()
     }
-    get('login-status').textContent = 'Abriendo Google…'
+    return
+  }
+  showGate('Inicia sesión para jugar', 'Usa tu correo del centro y tu contraseña. Si es tu primer acceso, el juego te pedirá que elijas una nueva.',
+    '<form class="auth-form" id="password-login"><label for="school-email">Correo del centro</label>' +
+    '<input id="school-email" name="email" type="email" autocomplete="username" placeholder="usuario@g.educaand.es" required>' +
+    '<label for="school-password">Contraseña</label>' +
+    '<input id="school-password" name="password" type="password" autocomplete="current-password" required>' +
+    '<div class="controls"><button class="button primary" type="submit">Entrar</button>' +
+    '<button type="button" class="button secondary" id="login">Entrar con Google</button></div></form>' +
+    '<p class="feedback" id="login-status" role="status"></p>')
+  const form = get('password-login')
+  const status = get('login-status')
+  status.textContent = message
+  async function signIn(action, pending, failure) {
+    const buttons = [...form.querySelectorAll('button')]
+    buttons.forEach(button => { button.disabled = true })
+    status.textContent = pending
     try {
-      await session.signIn()
-      if (get('login-status')) get('login-status').textContent = 'Comprobando el acceso al aula…'
+      await action()
     } catch (error) {
-      if (!get('login')) return
-      get('login').disabled = false
-      get('login-status').textContent = error.code === 'auth/popup-closed-by-user'
-        ? 'Se cerró la ventana de Google. Puedes volver a intentarlo.'
-        : 'No se pudo iniciar sesión. Revisa la conexión y permite las ventanas emergentes.'
+      buttons.forEach(button => { button.disabled = false })
+      status.textContent = failure(error)
     }
   }
+  form.onsubmit = event => {
+    event.preventDefault()
+    const email = get('school-email').value.trim().toLowerCase()
+    if (!/^[^\s@]+@g\.educaand\.es$/.test(email)) {
+      status.textContent = 'Introduce tu correo terminado en @g.educaand.es.'
+      get('school-email').focus()
+      return
+    }
+    return signIn(() => session.signInWithPassword(email, get('school-password').value), 'Comprobando el acceso…',
+      error => error.code === 'auth/too-many-requests'
+        ? 'Demasiados intentos. Espera un poco y vuelve a probar.'
+        : 'No se pudo entrar. Comprueba el correo y la contraseña.')
+  }
+  get('login').onclick = () => signIn(() => session.signIn(), 'Abriendo Google…',
+    error => error.code === 'auth/popup-closed-by-user'
+      ? 'Se cerró la ventana de Google. Puedes volver a intentarlo.'
+      : 'No se pudo iniciar sesión. Revisa la conexión y permite las ventanas emergentes.')
+}
+
+function passwordSetupGate(user, version) {
+  showGate('Elige tu nueva contraseña', 'Usa al menos ocho caracteres. La necesitarás la próxima vez que entres.',
+    '<form class="auth-form" id="password-setup"><label for="new-password">Nueva contraseña</label>' +
+    '<input id="new-password" type="password" autocomplete="new-password" minlength="8" required>' +
+    '<label for="repeat-password">Repite la contraseña</label>' +
+    '<input id="repeat-password" type="password" autocomplete="new-password" minlength="8" required>' +
+    '<div class="controls"><button type="submit" class="button primary">Cambiar contraseña y jugar</button>' +
+    '<button type="button" class="button secondary" id="gate-logout">Cerrar sesión</button></div></form>' +
+    '<p class="feedback" id="password-status" role="status"></p>')
+  const form = get('password-setup')
+  const status = get('password-status')
+  get('gate-logout').onclick = logout
+  form.onsubmit = async event => {
+    event.preventDefault()
+    const password = get('new-password').value
+    if (password !== get('repeat-password').value) {
+      status.textContent = 'Las contraseñas no coinciden.'
+      get('repeat-password').focus()
+      return
+    }
+    const button = form.querySelector('button[type="submit"]')
+    button.disabled = true
+    status.textContent = 'Guardando la nueva contraseña…'
+    try {
+      await session.completePasswordSetup(user, password)
+      const saved = await session.loadProgress(user, gameId)
+      if (version === authVersion) begin(saved)
+    } catch (error) {
+      if (version !== authVersion) return
+      button.disabled = false
+      status.textContent = error.code === 'auth/requires-recent-login'
+        ? 'Cierra sesión y vuelve a entrar para cambiar la contraseña.'
+        : 'No se pudo completar el cambio. Inténtalo otra vez.'
+    }
+  }
+  get('new-password').focus()
 }
 
 async function initializeAuth() {
@@ -86,8 +149,9 @@ async function initializeAuth() {
       }
       showGate('Comprobando el acceso', 'Estamos recuperando tu progreso.')
       try {
-        await session.checkEnrollment(user)
+        const needsPassword = await session.checkEnrollment(user)
         if (version !== authVersion) return
+        if (needsPassword) return passwordSetupGate(user, version)
         const saved = await session.loadProgress(user, gameId)
         if (version === authVersion) begin(saved)
       } catch (error) {

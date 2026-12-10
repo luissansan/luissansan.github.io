@@ -8,9 +8,30 @@ service cloud.firestore {
         && request.auth.token.email is string;
     }
 
+    function schoolPasswordUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^@]+@g[.]educaand[.]es$');
+    }
+
+    function pinnedPasswordUser(member) {
+      let roster = get(/databases/$(database)/documents/passwordRoster/active).data.entries;
+      return schoolPasswordUser()
+        && member.enabled == true
+        && (request.auth.token.email + ':' + request.auth.uid) in roster.split('[|]');
+    }
+
+    function enrolledPasswordUser() {
+      return schoolPasswordUser()
+        && pinnedPasswordUser(get(/databases/$(database)/documents/classMembers/$(request.auth.token.email)).data);
+    }
+
     function enrolled() {
-      return verifiedGoogleUser()
-        && get(/databases/$(database)/documents/classMembers/$(request.auth.token.email)).data.enabled == true;
+      return (verifiedGoogleUser()
+          && get(/databases/$(database)/documents/classMembers/$(request.auth.token.email)).data.enabled == true)
+        || (enrolledPasswordUser()
+          && exists(/databases/$(database)/documents/passwordActivations/$(request.auth.uid)));
     }
 
     function score(levels, key) {
@@ -49,7 +70,15 @@ service cloud.firestore {
     }
 
     match /classMembers/{email} {
-      allow get: if verifiedGoogleUser() && request.auth.token.email == email;
+      allow get: if (verifiedGoogleUser() || pinnedPasswordUser(resource.data))
+        && request.auth.token.email == email;
+    }
+
+    match /passwordActivations/{uid} {
+      allow get: if enrolledPasswordUser() && request.auth.uid == uid;
+      allow create: if enrolledPasswordUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['completedAt'])
+        && request.resource.data.completedAt == request.time;
     }
 
     match /players/{uid}/gameProgress/circuito {

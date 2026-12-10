@@ -172,6 +172,10 @@ button.shape.io:focus-visible, button.shape.decision:focus-visible { outline-off
 .gate-mark { padding: 6px 10px; background: var(--soft-green); color: var(--green); border-radius: 7px; font-size: 20px; }
 .gate .controls { margin-top: 9px; }
 .gate .primary { margin: 0; }
+.auth-form { display: grid; gap: .45rem; max-width: 32rem; }
+.auth-form label { margin-top: .3rem; font-size: .92rem; font-weight: 650; }
+.auth-form input { width: 100%; min-width: 0; min-height: 2.45rem; padding: .5rem .65rem; border: 1px solid #b6c8b9; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+.auth-form .controls { justify-content: flex-start; }
 .footer { margin-top: auto; padding: 24px 0; color: var(--muted); font-size: 12px; }
 .footer .shell { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #dfe6dc; padding-top: 13px; }
 .footer button { background: none; border: 0; padding: 5px; color: #365b46; font-size: 12px; font-weight: 650; }
