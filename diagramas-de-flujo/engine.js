@@ -47,15 +47,7 @@ export function portName(level, port) {
   return branch ? 'la rama ' + (branch === 'yes' ? 'Sí' : 'No') + ' de «' + name + '»' : 'la salida de «' + name + '»'
 }
 
-export function normalizeProgress(progress = {}) {
-  const results = {}
-  for (let level = 1; level <= 10; level++) {
-    const score = progress['l' + level]
-    if (![1, 2, 3].includes(score)) break
-    results['l' + level] = score
-  }
-  return results
-}
+export { normalizeProgress } from '../progress.js'
 
 export function scoreFor(mistakes, usedHint) {
   return Math.max(1, 3 - Number(usedHint) - Math.min(2, mistakes))

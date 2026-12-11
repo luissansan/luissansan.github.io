@@ -46,6 +46,10 @@ export async function connect(config) {
       const saved = await getDocFromServer(gameDocument(user, gameId))
       return saved.data()?.levels ?? {}
     },
+    async loadGame(user, gameId) {
+      const saved = await getDocFromServer(gameDocument(user, gameId))
+      return saved.data() ?? {}
+    },
     saveBestLevel(user, gameId, key, stars) {
       const ref = gameDocument(user, gameId)
       return runTransaction(db, async transaction => {
