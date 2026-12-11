@@ -1,12 +1,15 @@
 import { levels, symbols } from './levels.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
-import { firebaseConfig } from './firebase-config.js'
+import { firebaseConfig } from '../firebase-config.js'
+import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
 
 const get = id => document.getElementById(id)
 const mission = get('mission')
 const stage = get('workspace')
 const gate = get('gate')
 const demo = firebaseConfig === null
+const preview = isLocalPreview('juego')
+const offline = demo || preview
 const gameId = 'circuito'
 const progressKey = 'circuito-tic-demo-v1'
 const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro']]
@@ -37,152 +40,6 @@ function newDraft() {
   testRun = undefined
 }
 
-function showGate(title, copy, options = '') {
-  graphObserver?.disconnect()
-  stage.hidden = true
-  gate.hidden = false
-  get('profile').hidden = !account
-  gate.innerHTML = '<div class="gate-intro"><span class="gate-mark" aria-hidden="true">↳</span><h2>' +
-    title + '</h2><p>' + copy + '</p></div>' + (options ? '<div class="gate-actions">' + options + '</div>' : '')
-}
-
-function loginGate(message = '') {
-  if (!session) {
-    showGate('Inicia sesión para jugar', message, '<button type="button" class="btn filled button primary" id="login">Reintentar conexión</button>')
-    get('login').onclick = () => {
-      get('login').disabled = true
-      return initializeAuth()
-    }
-    return
-  }
-  showGate('Inicia sesión para jugar', 'Usa tu correo del centro y tu contraseña. Si es tu primer acceso, el juego te pedirá que elijas una nueva.',
-    '<form class="auth-form" id="password-login"><div class="input-field">' +
-    '<input id="school-email" name="email" type="email" autocomplete="username" placeholder="usuario@g.educaand.es" required>' +
-    '<label for="school-email">Correo del centro</label></div><div class="input-field">' +
-    '<input id="school-password" name="password" type="password" autocomplete="current-password" placeholder=" " required>' +
-    '<label for="school-password">Contraseña</label></div>' +
-    '<div class="controls"><button class="btn filled button primary" type="submit">Entrar <span aria-hidden="true">→</span></button>' +
-    '<button type="button" class="btn outlined button secondary" id="login">Entrar con Google</button></div></form>' +
-    '<p class="feedback" id="login-status" role="status"></p>')
-  const form = get('password-login')
-  const status = get('login-status')
-  status.textContent = message
-  async function signIn(action, pending, failure) {
-    const buttons = [...form.querySelectorAll('button')]
-    buttons.forEach(button => { button.disabled = true })
-    status.textContent = pending
-    try {
-      await action()
-    } catch (error) {
-      buttons.forEach(button => { button.disabled = false })
-      status.textContent = failure(error)
-    }
-  }
-  form.onsubmit = event => {
-    event.preventDefault()
-    const email = get('school-email').value.trim().toLowerCase()
-    if (!/^[^\s@]+@g\.educaand\.es$/.test(email)) {
-      status.textContent = 'Introduce tu correo terminado en @g.educaand.es.'
-      get('school-email').focus()
-      return
-    }
-    return signIn(() => session.signInWithPassword(email, get('school-password').value), 'Comprobando el acceso…',
-      error => error.code === 'auth/too-many-requests'
-        ? 'Demasiados intentos. Espera un poco y vuelve a probar.'
-        : 'No se pudo entrar. Comprueba el correo y la contraseña.')
-  }
-  get('login').onclick = () => signIn(() => session.signIn(), 'Abriendo Google…',
-    error => error.code === 'auth/popup-closed-by-user'
-      ? 'Se cerró la ventana de Google. Puedes volver a intentarlo.'
-      : 'No se pudo iniciar sesión. Revisa la conexión y permite las ventanas emergentes.')
-}
-
-function passwordSetupGate(user, version) {
-  showGate('Elige tu nueva contraseña', 'Usa al menos ocho caracteres. La necesitarás la próxima vez que entres.',
-    '<form class="auth-form" id="password-setup"><div class="input-field">' +
-    '<input id="new-password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required>' +
-    '<label for="new-password">Nueva contraseña</label></div><div class="input-field">' +
-    '<input id="repeat-password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required>' +
-    '<label for="repeat-password">Repite la contraseña</label></div>' +
-    '<div class="controls"><button type="submit" class="btn filled button primary">Cambiar contraseña y jugar</button>' +
-    '<button type="button" class="btn outlined button secondary" id="gate-logout">Cerrar sesión</button></div></form>' +
-    '<p class="feedback" id="password-status" role="status"></p>')
-  const form = get('password-setup')
-  const status = get('password-status')
-  get('gate-logout').onclick = logout
-  form.onsubmit = async event => {
-    event.preventDefault()
-    const password = get('new-password').value
-    if (password !== get('repeat-password').value) {
-      status.textContent = 'Las contraseñas no coinciden.'
-      get('repeat-password').focus()
-      return
-    }
-    const button = form.querySelector('button[type="submit"]')
-    button.disabled = true
-    status.textContent = 'Guardando la nueva contraseña…'
-    try {
-      await session.completePasswordSetup(user, password)
-      const saved = await session.loadProgress(user, gameId)
-      if (version === authVersion) begin(saved)
-    } catch (error) {
-      if (version !== authVersion) return
-      button.disabled = false
-      status.textContent = error.code === 'auth/requires-recent-login'
-        ? 'Cierra sesión y vuelve a entrar para cambiar la contraseña.'
-        : 'No se pudo completar el cambio. Inténtalo otra vez.'
-    }
-  }
-  get('new-password').focus()
-}
-
-async function initializeAuth() {
-  try {
-    const { connect } = await import('./cloud.js?v=acceso-aula')
-    session = await connect(firebaseConfig)
-    session.observe(async user => {
-      const version = ++authVersion
-      account = user
-      saving = false
-      get('profile').textContent = 'Mi sesión'
-      get('profile-detail').textContent = user ? 'Conectado como ' + (user.email ?? 'alumno del aula') + '.' : ''
-      if (!user) {
-        loginGate()
-        return
-      }
-      showGate('Comprobando el acceso', 'Estamos recuperando tu progreso.')
-      try {
-        const needsPassword = await session.checkEnrollment(user)
-        if (version !== authVersion) return
-        if (needsPassword) return passwordSetupGate(user, version)
-        const saved = await session.loadProgress(user, gameId)
-        if (version === authVersion) begin(saved)
-      } catch (error) {
-        if (version !== authVersion) return
-        const unauthorized = error.code === 'not-enrolled'
-        showGate(unauthorized ? 'Cuenta sin acceso al aula' : 'No se pudo recuperar el progreso',
-          unauthorized ? 'Cierra la sesión y entra con la cuenta autorizada por tu profesor.'
-            : 'Revisa la conexión e inténtalo volviendo a iniciar sesión.',
-          '<button class="btn outlined button secondary" type="button" id="gate-logout">Cerrar sesión</button>')
-        get('gate-logout').onclick = logout
-      }
-    })
-  } catch {
-    session = undefined
-    loginGate('No se pudo conectar con el servicio de acceso.')
-  }
-}
-
-async function logout() {
-  get('profile-dialog').close()
-  try {
-    await session.signOut()
-  } catch {
-    get('profile-detail').textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
-    get('profile-dialog').showModal()
-  }
-}
-
 function readDemo() {
   try {
     return normalizeProgress(JSON.parse(localStorage.getItem(progressKey) ?? '{}') || {})
@@ -198,6 +55,7 @@ function begin(saved) {
   stage.hidden = false
   gate.hidden = true
   get('profile').hidden = demo
+  saving = false
   render()
 }
 
@@ -207,7 +65,7 @@ function render(focus) {
   get('level-progress').textContent = completed + ' / ' + levels.length
   get('progress-bar').value = completed
   get('stats').innerHTML = '<div class="mode"><span class="mode-dot"></span>' +
-    (demo ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta') +
+    (offline && !preview ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta') +
     '</div><div class="stat-points"><span>★ ' + stars + ' / 30</span><span>' + (stars * 100) + ' XP</span></div>'
   get('badges').innerHTML = '<h2 id="badges-title">Insignias</h2><div class="badge-list">' + badgeList.map(([at, name]) =>
     '<span class="badge ' + (at <= completed ? 'earned' : '') + '"><span aria-hidden="true">' +
@@ -601,7 +459,7 @@ async function checkMission() {
   const previous = progress[key] ?? 0
   const saved = { ...progress, [key]: Math.max(previous, stars) }
   let storageWarning = ''
-  if (demo) {
+  if (offline) {
     progress = saved
     try {
       localStorage.setItem(progressKey, JSON.stringify(saved))
@@ -684,8 +542,39 @@ get('symbol-list').innerHTML = Object.entries(symbols).map(([type, symbol]) =>
   '<div class="symbol-entry"><span class="shape ' + type + '">' + symbol.name + '</span><span>' + symbol.description + '</span></div>'
 ).join('')
 for (const id of ['guide', 'footer-guide']) get(id).onclick = () => get('symbol-guide').showModal()
-get('profile').onclick = () => get('profile-dialog').showModal()
-get('logout').onclick = logout
 
-if (demo) begin(readDemo())
-else initializeAuth()
+function startingProgress() {
+  const saved = readDemo()
+  if (preview && !Object.keys(saved).length) return { ...LOCAL_GAME_PROGRESS }
+  return saved
+}
+
+if (offline) {
+  if (preview) {
+    get('profile').textContent = SESSION_LABEL
+    get('profile-detail').textContent = SESSION_DETAIL
+    get('profile').onclick = () => get('profile-dialog').showModal()
+    get('logout').onclick = () => { location.href = '/' }
+  }
+  begin(startingProgress())
+} else {
+  const { startSession } = await import('../gate.js?v=panel')
+  startSession({
+    get,
+    conceal() {
+      graphObserver?.disconnect()
+      stage.hidden = true
+    },
+    onUser(user, version) {
+      account = user
+      authVersion = version
+      saving = false
+    },
+    async onAuthorized(user, activeSession, isCurrent) {
+      session = activeSession
+      const saved = await activeSession.loadProgress(user, gameId)
+      if (!isCurrent()) return
+      begin(saved)
+    }
+  })
+}

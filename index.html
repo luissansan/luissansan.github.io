@@ -4,30 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090a10">
-  <title>Circuito · Diagramas de flujo</title>
-  <link rel="icon" href="./icon.svg?v=materialize">
-  <link rel="stylesheet" href="./materialize.min.css">
-  <link rel="stylesheet" href="./styles.css?v=materialize">
-  <script type="module" src="./app.js?v=materialize"></script>
+  <title>Circuito</title>
+  <link rel="icon" href="/icon.svg?v=panel">
+  <link rel="stylesheet" href="/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css?v=panel">
+  <script type="module" src="/dashboard.js?v=panel"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Ir a los retos</a>
+  <a class="skip" href="#main">Ir al contenido</a>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="./" aria-label="Circuito, inicio">
+      <a class="brand" href="/" aria-label="Circuito, inicio">
         <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
         <span>Circuito<span class="brand-dot">.</span></span>
       </a>
       <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
       <div class="header-actions">
-        <button class="btn-flat header-guide" id="guide" type="button"><span aria-hidden="true">◇</span> Guía de símbolos</button>
+        <button class="btn-flat header-guide access-only" id="guide" type="button"><span aria-hidden="true">◇</span> Guía de símbolos</button>
         <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
       </div>
     </div>
   </header>
 
   <main class="shell" id="main">
-    <section class="hero card-panel" aria-labelledby="main-title">
+    <section class="hero card-panel access-only" aria-labelledby="main-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="beacon"></span> DIAGRAMAS DE FLUJO</p>
         <h1 id="main-title">Domina <span>el flujo.</span></h1>
@@ -68,25 +68,42 @@
         <p>Un momento, estamos preparando los retos.</p>
       </div>
     </section>
-    <div class="workspace" id="workspace" hidden>
-      <aside class="sidebar card-panel" aria-labelledby="route-title">
-        <div class="sidebar-top">
-          <h2 id="route-title">Ruta de niveles</h2>
-          <span id="level-progress" class="count"></span>
-          <progress id="progress-bar" value="0" max="10" aria-label="Niveles completados"></progress>
-        </div>
-        <div id="level-map" role="navigation" aria-label="Niveles"></div>
-      </aside>
 
-      <div class="play-column">
-        <div class="stats card-panel" id="stats"></div>
-        <section class="mission card-panel" id="mission" aria-labelledby="mission-title"></section>
-        <section id="badges" class="badges card-panel" aria-labelledby="badges-title"></section>
-      </div>
+    <div id="dashboard" class="dashboard" hidden>
+      <section class="panel-hero card-panel" aria-labelledby="panel-title">
+        <div class="panel-copy">
+          <p class="eyebrow"><span class="beacon"></span> TU PROGRESO</p>
+          <h1 id="panel-title">Sigue <span>el circuito.</span></h1>
+          <p>Estrellas, experiencia y nivel de todos los temas.</p>
+        </div>
+        <div class="meter-row">
+          <article class="meter stars">
+            <span class="meter-label">Estrellas</span>
+            <strong><span id="star-total">0</span> <small>★</small></strong>
+          </article>
+          <article class="meter xp">
+            <span class="meter-label">Experiencia</span>
+            <strong><span id="xp-total">0</span> <small>XP</small></strong>
+          </article>
+          <article class="meter level">
+            <span class="meter-label">Nivel</span>
+            <strong id="level-total">1</strong>
+          </article>
+        </div>
+        <div class="level-head">
+          <p id="level-gap">Calculando el siguiente nivel…</p>
+          <span id="level-percent"></span>
+        </div>
+        <progress id="level-bar" class="level-bar" max="100" value="0" aria-describedby="level-gap"></progress>
+      </section>
+      <section class="topic-section" aria-labelledby="topics-title">
+        <h2 id="topics-title" class="topics-title"><span class="beacon" aria-hidden="true"></span> Temas</h2>
+        <div id="topics" class="topic-grid"></div>
+      </section>
     </div>
   </main>
 
-  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><button class="btn-flat" type="button" id="footer-guide">Ver guía de símbolos</button></div></footer>
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><button class="btn-flat access-only" type="button" id="footer-guide">Ver guía de símbolos</button></div></footer>
 
   <dialog id="symbol-guide" aria-labelledby="guide-title">
     <div class="dialog-body">
@@ -104,6 +121,6 @@
       <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
     </div>
   </dialog>
-  <noscript><p class="shell">Activa JavaScript para jugar a Circuito.</p></noscript>
+  <noscript><p class="shell">Activa JavaScript para usar Circuito.</p></noscript>
 </body>
 </html>
