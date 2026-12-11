@@ -42,12 +42,13 @@ function showGate(title, copy, options = '') {
   stage.hidden = true
   gate.hidden = false
   get('profile').hidden = !account
-  gate.innerHTML = '<div class="gate-mark" aria-hidden="true">↳</div><div><h2>' + title + '</h2><p>' + copy + '</p>' + options + '</div>'
+  gate.innerHTML = '<div class="gate-intro"><span class="gate-mark" aria-hidden="true">↳</span><h2>' +
+    title + '</h2><p>' + copy + '</p></div>' + (options ? '<div class="gate-actions">' + options + '</div>' : '')
 }
 
 function loginGate(message = '') {
   if (!session) {
-    showGate('Inicia sesión para jugar', message, '<button type="button" class="button primary" id="login">Reintentar conexión</button>')
+    showGate('Inicia sesión para jugar', message, '<button type="button" class="btn filled button primary" id="login">Reintentar conexión</button>')
     get('login').onclick = () => {
       get('login').disabled = true
       return initializeAuth()
@@ -55,12 +56,13 @@ function loginGate(message = '') {
     return
   }
   showGate('Inicia sesión para jugar', 'Usa tu correo del centro y tu contraseña. Si es tu primer acceso, el juego te pedirá que elijas una nueva.',
-    '<form class="auth-form" id="password-login"><label for="school-email">Correo del centro</label>' +
+    '<form class="auth-form" id="password-login"><div class="input-field">' +
     '<input id="school-email" name="email" type="email" autocomplete="username" placeholder="usuario@g.educaand.es" required>' +
-    '<label for="school-password">Contraseña</label>' +
-    '<input id="school-password" name="password" type="password" autocomplete="current-password" required>' +
-    '<div class="controls"><button class="button primary" type="submit">Entrar</button>' +
-    '<button type="button" class="button secondary" id="login">Entrar con Google</button></div></form>' +
+    '<label for="school-email">Correo del centro</label></div><div class="input-field">' +
+    '<input id="school-password" name="password" type="password" autocomplete="current-password" placeholder=" " required>' +
+    '<label for="school-password">Contraseña</label></div>' +
+    '<div class="controls"><button class="btn filled button primary" type="submit">Entrar <span aria-hidden="true">→</span></button>' +
+    '<button type="button" class="btn outlined button secondary" id="login">Entrar con Google</button></div></form>' +
     '<p class="feedback" id="login-status" role="status"></p>')
   const form = get('password-login')
   const status = get('login-status')
@@ -97,12 +99,13 @@ function loginGate(message = '') {
 
 function passwordSetupGate(user, version) {
   showGate('Elige tu nueva contraseña', 'Usa al menos ocho caracteres. La necesitarás la próxima vez que entres.',
-    '<form class="auth-form" id="password-setup"><label for="new-password">Nueva contraseña</label>' +
-    '<input id="new-password" type="password" autocomplete="new-password" minlength="8" required>' +
-    '<label for="repeat-password">Repite la contraseña</label>' +
-    '<input id="repeat-password" type="password" autocomplete="new-password" minlength="8" required>' +
-    '<div class="controls"><button type="submit" class="button primary">Cambiar contraseña y jugar</button>' +
-    '<button type="button" class="button secondary" id="gate-logout">Cerrar sesión</button></div></form>' +
+    '<form class="auth-form" id="password-setup"><div class="input-field">' +
+    '<input id="new-password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required>' +
+    '<label for="new-password">Nueva contraseña</label></div><div class="input-field">' +
+    '<input id="repeat-password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required>' +
+    '<label for="repeat-password">Repite la contraseña</label></div>' +
+    '<div class="controls"><button type="submit" class="btn filled button primary">Cambiar contraseña y jugar</button>' +
+    '<button type="button" class="btn outlined button secondary" id="gate-logout">Cerrar sesión</button></div></form>' +
     '<p class="feedback" id="password-status" role="status"></p>')
   const form = get('password-setup')
   const status = get('password-status')
@@ -160,7 +163,7 @@ async function initializeAuth() {
         showGate(unauthorized ? 'Cuenta sin acceso al aula' : 'No se pudo recuperar el progreso',
           unauthorized ? 'Cierra la sesión y entra con la cuenta autorizada por tu profesor.'
             : 'Revisa la conexión e inténtalo volviendo a iniciar sesión.',
-          '<button class="button secondary" type="button" id="gate-logout">Cerrar sesión</button>')
+          '<button class="btn outlined button secondary" type="button" id="gate-logout">Cerrar sesión</button>')
         get('gate-logout').onclick = logout
       }
     })
@@ -245,9 +248,9 @@ function renderMission(focus) {
     '<h2 id="mission-title" tabindex="-1">' + level.title + '</h2><p class="mission-copy">' + level.mission +
     '</p><p class="instruction">' + level.instruction + '</p>' + activity +
     '<div class="controls">' +
-    '<button type="button" class="button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
-    '<button type="button" class="button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
-    '<button type="button" class="button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
+    '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
+    '<button type="button" class="btn outlined button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
+    '<button type="button" class="btn filled button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
     (saving || (draft.solved && active === levels.length - 1) ? ' disabled' : '') + '>' +
     (saving ? 'Guardando…' : draft.solved ? (active < levels.length - 1 ? 'Siguiente nivel →' : 'Ruta completada ✓') : 'Comprobar →') +
     '</button></div><div class="feedback' + (feedback ? ' ' + feedback.style : '') + '" id="feedback" tabindex="-1" role="status"></div>'
@@ -307,7 +310,7 @@ function sequenceBoard(level) {
 
 function choice(index, label, options) {
   const disabled = draft.solved || saving ? ' disabled' : ''
-  return '<div class="field-row"><label for="field-' + index + '">' + label + '</label><select data-field="' + index +
+  return '<div class="field-row"><label for="field-' + index + '">' + label + '</label><select class="browser-default" data-field="' + index +
     '" id="field-' + index + '"' + disabled + '><option value="">Elige una opción</option>' +
     options.map(([value, name]) => '<option value="' + value + '"' + (draft.answer[index] === value ? ' selected' : '') +
     '>' + name + '</option>').join('') + '</select></div>'
@@ -348,11 +351,11 @@ function graphBoard(level, interactive) {
   let status = ''
   if (interactive) {
     const selectedName = selected ? 'Seleccionada ' + portName(level, selected) + '. Pulsa el bloque de destino.' : ''
-    const availableCases = level.samples.map((item, index) => '<button class="button" type="button" data-act="test" data-key="' + index +
+    const availableCases = level.samples.map((item, index) => '<button class="btn tonal button" type="button" data-act="test" data-key="' + index +
       '"' + (saving ? ' disabled' : '') + '>' + caseLabel(item.input, index) + '</button>').join('')
     status = '<div class="graph-feedback"><p role="status">' + (graphMessage || selectedName || 'Pulsa ↗, Sí o No para elegir una salida.') +
-      '</p>' + (selected ? '<button class="text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
-      '<button class="text-button" type="button" data-act="restore-layout"' +
+      '</p>' + (selected ? '<button class="btn-flat text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="btn-flat text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
+      '<button class="btn-flat text-button" type="button" data-act="restore-layout"' +
       (Object.keys(draft.positions).length && !saving ? '' : ' hidden') + '>Restaurar posiciones</button>' +
       '</div><div class="test-cases" aria-label="Casos de prueba">' + availableCases + '</div>' + (testRun ? testResult(level) : '')
   }
@@ -395,7 +398,7 @@ function drawGraph(canvas, level, edges) {
   const bounds = canvas.getBoundingClientRect()
   if (!bounds.width || !bounds.height) return
   const arrow = (id, color) => '<marker id="' + id + '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="' + color + '"/></marker>'
-  svg.innerHTML = '<defs>' + arrow('arrow-positive', '#4a8867') + arrow('arrow-negative', '#a6642d') + '</defs>'
+  svg.innerHTML = '<defs>' + arrow('arrow-positive', 'var(--wire-positive)') + arrow('arrow-negative', 'var(--wire-negative)') + '</defs>'
   const editable = level.kind === 'graph' && !draft.solved && !saving
   const frames = new Map([...canvas.querySelectorAll('.graph-node')].map(wrapper => {
     const rect = wrapper.querySelector('.shape').getBoundingClientRect()
