@@ -8,7 +8,7 @@ export const AVATARS = [
   { id: 'bigote', title: 'Bigote', cost: 0, gender: 'm', label: 'Pelo corto y bigote' },
   { id: 'gafas', title: 'Gafas rosas', cost: 4, gender: 'f', label: 'Moño y gafas rosas' },
   { id: 'gorra', title: 'Gorro gris', cost: 6, gender: 'm', label: 'Gorro gris' },
-  { id: 'rizos', title: 'Pelo azul y rosa', cost: 8, gender: 'f', label: 'Pelo azul y rosa con pendientes' },
+  { id: 'rizos', title: 'Rubia con gafas', cost: 8, gender: 'f', label: 'Pelo rubio y gafas oscuras' },
   { id: 'lentes', title: 'Gafas', cost: 4, gender: 'm', label: 'Gafas de montura oscura' },
   { id: 'boina', title: 'Sombrero', cost: 6, gender: 'f', label: 'Melena pelirroja y sombrero' },
   { id: 'barba', title: 'Barba', cost: 10, gender: 'm', label: 'Barba y pelo oscuro' }
