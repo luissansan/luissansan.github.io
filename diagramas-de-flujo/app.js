@@ -1,5 +1,5 @@
-import { levels, symbols } from './levels.js'
-import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
+import { levels, symbols } from './levels.js?v=15-retos'
+import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=15-retos'
 import { firebaseConfig } from '../firebase-config.js'
 import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
 
@@ -12,7 +12,7 @@ const preview = isLocalPreview('juego')
 const offline = demo || preview
 const gameId = 'circuito'
 const progressKey = 'circuito-tic-demo-v1'
-const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro']]
+const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro'], [15, 'Diseño de algoritmos']]
 const lockIcon = '<svg width="12" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor"/></svg>'
 let progress = {}
 let active = 0
@@ -22,6 +22,7 @@ let graphMessage = ''
 let testRun
 let graphObserver
 let blockDrag
+let paletteDrag
 let draggedButton
 let session
 let account
@@ -42,14 +43,14 @@ function newDraft() {
 
 function readDemo() {
   try {
-    return normalizeProgress(JSON.parse(localStorage.getItem(progressKey) ?? '{}') || {})
+    return normalizeProgress(JSON.parse(localStorage.getItem(progressKey) ?? '{}'), levels.length)
   } catch {
     return {}
   }
 }
 
 function begin(saved) {
-  progress = normalizeProgress(saved)
+  progress = normalizeProgress(saved, levels.length)
   active = Math.min(Object.keys(progress).length, levels.length - 1)
   newDraft()
   stage.hidden = false
@@ -63,10 +64,11 @@ function render(focus) {
   const completed = Object.keys(progress).length
   const stars = Object.values(progress).reduce((sum, score) => sum + score, 0)
   get('level-progress').textContent = completed + ' / ' + levels.length
+  get('progress-bar').max = levels.length
   get('progress-bar').value = completed
   get('stats').innerHTML = '<div class="mode"><span class="mode-dot"></span>' +
     (offline && !preview ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta') +
-    '</div><div class="stat-points"><span>★ ' + stars + ' / 30</span><span>' + (stars * 100) + ' XP</span></div>'
+    '</div><div class="stat-points"><span>★ ' + stars + ' / ' + levels.length * 3 + '</span><span>' + (stars * 100) + ' XP</span></div>'
   get('badges').innerHTML = '<h2 id="badges-title">Insignias</h2><div class="badge-list">' + badgeList.map(([at, name]) =>
     '<span class="badge ' + (at <= completed ? 'earned' : '') + '"><span aria-hidden="true">' +
     (at <= completed ? '✦' : '◇') + '</span><span class="sr-only">' + (at <= completed ? 'Ganada: ' : 'Por ganar: ') + '</span>' + name + '</span>'
@@ -82,6 +84,11 @@ function render(focus) {
       '</span><span class="level-state' + (score ? ' earned' : '') + '" aria-hidden="true">' +
       (score ? '★'.repeat(score) : available ? '›' : lockIcon) + '</span></button>'
   }).join('')
+  const map = get('level-map')
+  const current = map.querySelector('[aria-current="step"]')
+  if (current && map.scrollWidth > map.clientWidth) {
+    map.scrollLeft += current.getBoundingClientRect().left - map.getBoundingClientRect().left - (map.clientWidth - current.offsetWidth) / 2
+  }
   renderMission(focus)
 }
 
@@ -91,6 +98,7 @@ function formatNumber(number) {
 
 function renderMission(focus) {
   const previousScroll = mission.querySelector('.graph-scroll')?.scrollLeft ?? 0
+  clearPaletteDrag()
   blockDrag = undefined
   graphObserver?.disconnect()
   const level = levels[active]
@@ -101,10 +109,12 @@ function renderMission(focus) {
     graph: () => graphBoard(level, true)
   }[level.kind]()
   const feedback = draft.feedback
+  mission.classList.toggle('is-builder', Boolean(level.builder))
+  const instruction = level.instruction ? '<p class="instruction">' + level.instruction + '</p>' : ''
   mission.innerHTML =
     '<p class="mission-meta"><span>Nivel ' + formatNumber(active + 1) + '</span><span>' + level.topic + '</span></p>' +
     '<h2 id="mission-title" tabindex="-1">' + level.title + '</h2><p class="mission-copy">' + level.mission +
-    '</p><p class="instruction">' + level.instruction + '</p>' + activity +
+    '</p>' + instruction + activity +
     '<div class="controls">' +
     '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
     '<button type="button" class="btn outlined button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
@@ -185,9 +195,21 @@ function traceAnswers(level) {
   ).join('') + '</div>'
 }
 
+function blockPalette(level) {
+  const available = level.nodes.filter(node => !Object.hasOwn(draft.positions, node.id))
+  const blocks = available.map(node =>
+    '<button type="button" class="palette-block shape ' + node.type + '" data-act="add-block" data-key="' + node.id +
+    '" aria-label="Colocar ' + node.text + '"' + (saving || draft.solved ? ' disabled' : '') + '>' + node.text + '</button>'
+  ).join('')
+  return '<aside class="block-palette" aria-labelledby="block-palette-title">' +
+    '<h3 class="board-label" id="block-palette-title">Bloques disponibles</h3>' +
+    '<div class="palette-blocks">' + (blocks || '<p>Todos los bloques están en el tablero.</p>') + '</div></aside>'
+}
+
 function graphBoard(level, interactive) {
-  const view = level.nodes.map(node => {
-    const disabled = draft.solved || saving
+  const disabled = draft.solved || saving
+  const nodes = level.builder ? level.nodes.filter(node => Object.hasOwn(draft.positions, node.id)) : level.nodes
+  const view = nodes.map(node => {
     const face = interactive
       ? '<button type="button" class="node-face shape ' + node.type + (selected ? ' available' : '') +
         '" data-act="node" data-key="' + node.id + '" aria-describedby="graph-move-instruction" aria-label="' +
@@ -203,36 +225,47 @@ function graphBoard(level, interactive) {
         '" aria-label="Seleccionar ' + name + (target ? ', conectada a ' + target : '') +
         '" title="' + name + (target ? ' → ' + target : '') + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>'
     }).join('') + '</div>' : ''
+    const remove = level.builder && !disabled
+      ? '<button type="button" class="remove-block" data-act="return-block" data-key="' + node.id +
+        '" aria-label="Devolver ' + node.text + ' al menú" title="Devolver al menú">×</button>'
+      : ''
     return '<div class="graph-node ' + node.id + '-node' + (testRun?.visited.includes(node.id) ? ' traced' : '') +
-      '" data-id="' + node.id + '" style="left:' + node.x + '%;top:' + node.y + '%">' + face + ports + '</div>'
+      '" data-id="' + node.id + '"' + (level.builder ? '' : ' style="left:' + node.x + '%;top:' + node.y + '%"') +
+      '>' + face + ports + remove + '</div>'
   }).join('')
   let status = ''
   if (interactive) {
     const selectedName = selected ? 'Seleccionada ' + portName(level, selected) + '. Pulsa el bloque de destino.' : ''
     const availableCases = level.samples.map((item, index) => '<button class="btn tonal button" type="button" data-act="test" data-key="' + index +
-      '"' + (saving ? ' disabled' : '') + '>' + caseLabel(item.input, index) + '</button>').join('')
+      '"' + (saving ? ' disabled' : '') + '>Probar ' + (item.label ?? caseLabel(item.input, index)) + '</button>').join('')
     status = '<div class="graph-feedback"><p role="status">' + (graphMessage || selectedName || 'Pulsa ↗, Sí o No para elegir una salida.') +
       '</p>' + (selected ? '<button class="btn-flat text-button" type="button" data-act="disconnect">Quitar flecha</button><button class="btn-flat text-button" type="button" data-act="cancel">Cancelar</button>' : '') +
-      '<button class="btn-flat text-button" type="button" data-act="restore-layout"' +
-      (Object.keys(draft.positions).length && !saving ? '' : ' hidden') + '>Restaurar posiciones</button>' +
+      (level.builder ? '' : '<button class="btn-flat text-button" type="button" data-act="restore-layout"' +
+      (Object.keys(draft.positions).length && !saving ? '' : ' hidden') + '>Restaurar posiciones</button>') +
       '</div><div class="test-cases" aria-label="Casos de prueba">' + availableCases + '</div>' + (testRun ? testResult(level) : '')
   }
   const accessibleRoute = interactive ? '' : '<ul class="sr-only" aria-label="Flechas del diagrama">' +
     Object.entries(level.edges).map(([port, id]) => '<li>Desde ' + portName(level, port) + ' hacia ' +
       level.nodes.find(node => node.id === id).text + '</li>').join('') + '</ul>'
-  const movementHelp = interactive ? '<p class="instruction graph-move-instruction" id="graph-move-instruction">Arrastra un bloque para moverlo. Con el teclado, selecciónalo con Tab y usa las flechas.' +
+  const help = level.builder
+    ? 'Arrastra los bloques del menú al tablero o pulsa uno para colocarlo. Conéctalos pulsando una salida y el bloque de destino. Pulsa × para devolver un bloque al menú.'
+    : 'Arrastra un bloque para moverlo. Con el teclado, selecciónalo con Tab y usa las flechas.'
+  const movementHelp = interactive ? '<p class="instruction graph-move-instruction" id="graph-move-instruction">' + help +
     (draft.solved ? '' : ' Pulsa una flecha del diagrama para quitarla.') + '</p>' : ''
-  return movementHelp + '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
-    (level.height ?? 365) + 'px"><svg class="graph-svg" aria-hidden="true"></svg>' + view + '</div></div></div>' + accessibleRoute + status
+  const empty = level.builder && !view ? '<p class="empty-board" aria-hidden="true">Suelta aquí los bloques</p>' : ''
+  const board = '<div class="board graph-board"><div class="graph-scroll" tabindex="0" aria-label="Diagrama desplazable"><div class="graph-canvas" style="height:' +
+    (level.height ?? 365) + 'px"><svg class="graph-svg" aria-hidden="true"></svg>' + empty + view + '</div></div></div>'
+  return movementHelp + (level.builder ? '<div class="builder-layout">' + blockPalette(level) + board + '</div>' : board) +
+    accessibleRoute + status
 }
 
 function caseLabel(input, index) {
   const data = Object.entries(input).map(([key, value]) => key + ' = ' + formatInput(value)).join(', ')
-  return 'Probar ' + (data || 'caso ' + (index + 1))
+  return data || 'caso ' + (index + 1)
 }
 
 function formatInput(value) {
-  if (Array.isArray(value)) return '[' + value.join(', ') + ']'
+  if (Array.isArray(value)) return '[' + value.map(formatInput).join(', ') + ']'
   if (typeof value === 'boolean') return value ? 'sí' : 'no'
   return String(value)
 }
@@ -242,13 +275,15 @@ function testResult(level) {
   if (testRun.status === 'loop') result = 'El recorrido se ha detenido tras 80 pasos. Revisa el retorno y la condición del bucle.'
   else if (testRun.status === 'incomplete') result = 'El recorrido se detuvo en ' + portName(level, testRun.port) + '.'
   else {
-    const actual = testRun.output.length ? testRun.output.join(', ') : 'sin salida'
-    const expected = testRun.expected.join(', ')
-    result = 'Salida: ' + actual + ' · Esperada: ' + expected + (actual === expected ? ' ✓' : '')
+    const formatOutput = values => values.length ? values.join(', ') : 'sin salida'
+    const correct = testRun.output.length === testRun.expected.length &&
+      testRun.output.every((value, index) => value === testRun.expected[index])
+    result = 'Salida: ' + formatOutput(testRun.output) + ' · Esperada: ' + formatOutput(testRun.expected) + (correct ? ' ✓' : '')
   }
   const route = testRun.visited.slice(0, 20).map(id => level.nodes.find(node => node.id === id).text)
   if (testRun.visited.length > route.length) route.push('…')
-  return '<div class="test-run"><p role="status">' + result + '</p><details><summary>Ver recorrido</summary><p>' + route.join(' → ') + '</p></details></div>'
+  const input = testRun.named ? '<p>' + caseLabel(testRun.input) + '</p>' : ''
+  return '<div class="test-run"><p role="status">' + result + '</p><details><summary>Ver recorrido</summary>' + input + '<p>' + route.join(' → ') + '</p></details></div>'
 }
 
 function drawGraph(canvas, level, edges) {
@@ -274,6 +309,11 @@ function drawGraph(canvas, level, edges) {
     const route = moved ? null : level.routes?.[port + '>' + targetId] ?? (level.edges[port] === targetId ? level.routes?.[port] : null)
     const bends = (route ?? []).map(([x, y]) => ({ x: x * bounds.width / 100, y: y * bounds.height / 100 }))
     const gap = target.y - target.h - source.y - source.h
+    if (level.builder && target.y < source.y - 65 && Math.abs(target.x - source.x) < 30) {
+      const offset = Math.max(source.w, target.w) + 32
+      const x = source.x > bounds.width / 2 ? Math.max(10, source.x - offset) : Math.min(bounds.width - 10, source.x + offset)
+      bends.push({ x, y: source.y }, { x, y: target.y })
+    }
     // Leave room to click short vertical arrows below their source buttons.
     if (level.kind === 'graph' && !bends.length && target.y > source.y &&
       Math.abs(target.x - source.x) < 20 && gap < 45) {
@@ -312,7 +352,7 @@ function boundary(frame, towards, diamond, padding) {
 }
 
 function positionBlock(graph, block, position) {
-  const margin = 4
+  const margin = block.querySelector('.remove-block') ? 13 : 4
   const halfWidth = block.offsetWidth / 2
   const halfHeight = block.offsetHeight / 2
   const portsHeight = block.querySelector('.ports')?.offsetHeight ?? 0
@@ -327,20 +367,92 @@ function positionBlock(graph, block, position) {
 function moveBlock(button, clientX, clientY) {
   const graph = button.closest('.graph-canvas')
   const block = button.closest('.graph-node')
-  const bounds = graph.getBoundingClientRect()
-  const position = {
-    x: Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width)),
-    y: Math.max(0, Math.min(1, (clientY - bounds.top) / bounds.height))
-  }
+  const position = canvasPosition(graph, clientX, clientY)
   draft.positions[block.dataset.id] = position
   positionBlock(graph, block, position)
   drawGraph(graph, levels[active], draft.answer)
-  mission.querySelector('[data-act="restore-layout"]').hidden = false
+  const restore = mission.querySelector('[data-act="restore-layout"]')
+  if (restore) restore.hidden = false
+}
+
+function canvasPosition(graph, clientX, clientY) {
+  const bounds = graph.getBoundingClientRect()
+  return {
+    x: Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width)),
+    y: Math.max(0, Math.min(1, (clientY - bounds.top) / bounds.height))
+  }
+}
+
+function nextBlockPosition(graph) {
+  const columns = graph.clientWidth >= 520 ? 3 : 2
+  const rows = Math.max(1, Math.floor(graph.clientHeight / 100))
+  const positions = Object.values(draft.positions)
+  let best
+  let bestDistance = -1
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const position = { x: (col + 0.5) / columns, y: (row + 0.5) / rows }
+      const distance = Math.min(...positions.map(placed =>
+        Math.hypot((position.x - placed.x) * columns, (position.y - placed.y) * rows)))
+      if (distance >= 0.85) return position
+      if (distance > bestDistance) {
+        best = position
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
+function addBuilderBlock(id, position) {
+  const node = levels[active].nodes.find(item => item.id === id)
+  draft.positions[id] = position
+  draft.feedback = null
+  testRun = undefined
+  graphMessage = 'Bloque colocado: ' + node.text + '.'
+  return '[data-act="node"][data-key="' + id + '"]'
+}
+
+function returnBuilderBlock(id) {
+  delete draft.positions[id]
+  for (const [port, target] of Object.entries(draft.answer)) {
+    if (port.split(':')[0] === id || target === id) delete draft.answer[port]
+  }
+  if (selected.split(':')[0] === id) selected = ''
+  testRun = undefined
+  graphMessage = 'Bloque devuelto al menú y flechas retiradas.'
+  return '[data-act="add-block"][data-key="' + id + '"]'
+}
+
+function clearPaletteDrag() {
+  if (!paletteDrag) return
+  cancelAnimationFrame(paletteDrag.frame)
+  paletteDrag.ghost?.remove()
+  mission.querySelector('.graph-board')?.classList.remove('is-drop-target')
+  paletteDrag = undefined
+}
+
+function previewPaletteDrop() {
+  const drag = paletteDrag
+  const board = mission.querySelector('.graph-board')
+  const hit = document.elementFromPoint(drag.x, drag.y)
+  board.classList.toggle('is-drop-target', Boolean(hit?.closest('.graph-canvas')))
+  drag.ghost.style.transform = 'translate(' + drag.x + 'px, ' + drag.y + 'px) translate(-50%, -50%)'
+  const margin = 52
+  const scrollY = drag.y < margin ? -13 : drag.y > window.innerHeight - margin ? 13 : 0
+  if (scrollY) window.scrollBy(0, scrollY)
+  drag.frame = requestAnimationFrame(previewPaletteDrop)
 }
 
 mission.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return
   draggedButton = undefined
+  const palette = event.target.closest('button[data-act="add-block"]:not(:disabled)')
+  if (palette) {
+    paletteDrag = { button: palette, pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+    palette.setPointerCapture(event.pointerId)
+    return
+  }
   const button = event.target.closest('button[data-act="node"]:not(:disabled)')
   if (!button) return
   const bounds = button.getBoundingClientRect()
@@ -353,6 +465,22 @@ mission.addEventListener('pointerdown', event => {
 })
 
 mission.addEventListener('pointermove', event => {
+  if (paletteDrag?.pointerId === event.pointerId) {
+    if (!paletteDrag.ghost && Math.hypot(event.clientX - paletteDrag.x, event.clientY - paletteDrag.y) < 6) return
+    paletteDrag.x = event.clientX
+    paletteDrag.y = event.clientY
+    if (!paletteDrag.ghost) {
+      draggedButton = paletteDrag.button
+      const ghost = document.createElement('span')
+      ghost.className = paletteDrag.button.className + ' palette-ghost'
+      ghost.textContent = paletteDrag.button.textContent
+      ghost.setAttribute('aria-hidden', 'true')
+      document.body.append(ghost)
+      paletteDrag.ghost = ghost
+      previewPaletteDrop()
+    }
+    return
+  }
   if (blockDrag?.pointerId !== event.pointerId) return
   const { button, x, y, offsetX, offsetY } = blockDrag
   if (!draggedButton && Math.hypot(event.clientX - x, event.clientY - y) < 6) return
@@ -362,6 +490,15 @@ mission.addEventListener('pointermove', event => {
 })
 
 function endBlockDrag(event) {
+  if (paletteDrag?.pointerId === event.pointerId) {
+    const graph = event.type === 'pointerup' && paletteDrag.ghost
+      ? document.elementFromPoint(event.clientX, event.clientY)?.closest('.graph-canvas')
+      : null
+    const id = paletteDrag.button.dataset.key
+    clearPaletteDrag()
+    if (graph && mission.contains(graph)) renderMission(addBuilderBlock(id, canvasPosition(graph, event.clientX, event.clientY)))
+    return
+  }
   if (blockDrag?.pointerId !== event.pointerId) return
   blockDrag.button.closest('.graph-node').classList.remove('is-dragging')
   blockDrag = undefined
@@ -398,9 +535,18 @@ function boardAction(action, key) {
   const level = levels[active]
   if (action === 'test') {
     const sample = level.samples[key]
-    testRun = { ...simulate(level, draft.answer, sample.input), expected: sample.output }
+    if (level.builder && !Object.hasOwn(draft.positions, 'start')) {
+      graphMessage = 'Coloca el bloque Inicio para probar el diagrama.'
+    } else {
+      testRun = { ...simulate(level, draft.answer, sample.input), expected: sample.output, input: sample.input, named: Boolean(sample.label) }
+    }
     return '[data-act="test"][data-key="' + key + '"]'
   }
+  if (action === 'add-block') {
+    const graph = mission.querySelector('.graph-canvas')
+    return addBuilderBlock(key, nextBlockPosition(graph))
+  }
+  if (action === 'return-block') return returnBuilderBlock(key)
   if (action === 'place') {
     draft.answer.push(key)
     return '[data-act="place"]'
@@ -447,7 +593,7 @@ function boardAction(action, key) {
 
 async function checkMission() {
   const level = levels[active]
-  const mistake = checkAnswer(level, draft.answer)
+  const mistake = checkAnswer(level, draft.answer, draft.positions)
   if (mistake) {
     draft.mistakes++
     draft.feedback = { style: 'warn', title: 'Revisa tu circuito', message: mistake }
@@ -473,7 +619,7 @@ async function checkMission() {
     try {
       const remote = await session.saveBestLevel(account, gameId, key, stars)
       if (version !== authVersion) return
-      progress = normalizeProgress(remote)
+      progress = normalizeProgress(remote, levels.length)
     } catch {
       if (version !== authVersion) return
       saving = false
@@ -485,7 +631,7 @@ async function checkMission() {
   }
   draft.solved = true
   const reward = stars > previous ? ' · +' + ((stars - previous) * 100) + ' XP' : ''
-  const ending = active === levels.length - 1 ? ' Has completado los diez retos y ganado la insignia Circuito maestro.' : ''
+  const ending = active === levels.length - 1 ? ' Has completado los quince retos y ganado la insignia Diseño de algoritmos.' : ''
   draft.feedback = {
     style: 'good', title: (ending ? 'Ruta completada' : 'Reto superado') + ' · ' + '★'.repeat(stars) + reward,
     message: level.explanation + ending + storageWarning
@@ -531,6 +677,7 @@ mission.addEventListener('click', event => {
   draft.feedback = null
   const focus = boardAction(act, key)
   renderMission(focus)
+  if (act === 'add-block') mission.querySelector(focus)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 })
 
 get('level-map').addEventListener('click', event => {
