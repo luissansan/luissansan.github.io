@@ -12,6 +12,7 @@ const preview = isLocalPreview('juego')
 const offline = demo || preview
 const gameId = 'circuito'
 const progressKey = 'circuito-tic-demo-v1'
+const constructionStart = levels.findIndex(level => level.builder)
 const badgeList = [[1, 'Primer circuito'], [3, 'Fundamentos'], [5, 'Decisiones'], [8, 'Bucles'], [10, 'Circuito maestro'], [15, 'Diseño de algoritmos']]
 const lockIcon = '<svg width="12" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor"/></svg>'
 let progress = {}
@@ -28,6 +29,8 @@ let session
 let account
 let saving = false
 let authVersion = 0
+let teacherPreview = false
+let playableCount = levels.length
 
 function newDraft() {
   const level = levels[active]
@@ -49,9 +52,11 @@ function readDemo() {
   }
 }
 
-function begin(saved) {
+function begin(saved, access = { constructionOpen: true, teacherPreview: false }) {
   progress = normalizeProgress(saved, levels.length)
-  active = Math.min(Object.keys(progress).length, levels.length - 1)
+  teacherPreview = access.teacherPreview
+  playableCount = teacherPreview || access.constructionOpen ? levels.length : constructionStart
+  active = Math.min(Object.keys(progress).length, playableCount - 1)
   newDraft()
   stage.hidden = false
   gate.hidden = true
@@ -60,14 +65,22 @@ function begin(saved) {
   render()
 }
 
+function levelAvailable(index, completed) {
+  return Number.isInteger(index) && index >= 0 && index < playableCount && (teacherPreview || index <= completed)
+}
+
 function render(focus) {
   const completed = Object.keys(progress).length
   const stars = Object.values(progress).reduce((sum, score) => sum + score, 0)
   get('level-progress').textContent = completed + ' / ' + levels.length
   get('progress-bar').max = levels.length
   get('progress-bar').value = completed
+  get('construction-note').hidden = playableCount === levels.length
+  const mode = teacherPreview
+    ? 'Modo docente · pruebas sin guardar'
+    : offline && !preview ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta'
   get('stats').innerHTML = '<div class="mode"><span class="mode-dot"></span>' +
-    (offline && !preview ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta') +
+    mode +
     '</div><div class="stat-points"><span>★ ' + stars + ' / ' + levels.length * 3 + '</span><span>' + (stars * 100) + ' XP</span></div>'
   get('badges').innerHTML = '<h2 id="badges-title">Insignias</h2><div class="badge-list">' + badgeList.map(([at, name]) =>
     '<span class="badge ' + (at <= completed ? 'earned' : '') + '"><span aria-hidden="true">' +
@@ -75,11 +88,12 @@ function render(focus) {
   ).join('') + '</div>'
   get('level-map').innerHTML = levels.map((level, index) => {
     const score = progress['l' + (index + 1)]
-    const available = index <= completed
+    const available = levelAvailable(index, completed)
+    const label = index >= playableCount ? ', en revisión docente' : score ? ', ' + score + ' estrellas' : available ? '' : ', bloqueado'
     const heading = level.stage !== levels[index - 1]?.stage ? '<h3 class="stage">' + level.stage + '</h3>' : ''
     return heading + '<button type="button" data-level="' + index + '" class="level-link"' +
       (index === active ? ' aria-current="step"' : '') + (available ? '' : ' disabled') +
-      ' aria-label="Nivel ' + (index + 1) + ', ' + level.title + (score ? ', ' + score + ' estrellas' : available ? '' : ', bloqueado') + '">' +
+      ' aria-label="Nivel ' + (index + 1) + ', ' + level.title + label + '">' +
       '<span class="level-number" aria-hidden="true">' + formatNumber(index + 1) + '</span><span class="level-name">' + level.title +
       '</span><span class="level-state' + (score ? ' earned' : '') + '" aria-hidden="true">' +
       (score ? '★'.repeat(score) : available ? '›' : lockIcon) + '</span></button>'
@@ -109,6 +123,8 @@ function renderMission(focus) {
     graph: () => graphBoard(level, true)
   }[level.kind]()
   const feedback = draft.feedback
+  const lastPlayable = active === playableCount - 1
+  const finalButton = teacherPreview ? 'Último nivel ✓' : playableCount < levels.length ? 'Retos disponibles completados ✓' : 'Ruta completada ✓'
   mission.classList.toggle('is-builder', Boolean(level.builder))
   const instruction = level.instruction ? '<p class="instruction">' + level.instruction + '</p>' : ''
   mission.innerHTML =
@@ -119,8 +135,8 @@ function renderMission(focus) {
     '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
     '<button type="button" class="btn outlined button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
     '<button type="button" class="btn filled button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
-    (saving || (draft.solved && active === levels.length - 1) ? ' disabled' : '') + '>' +
-    (saving ? 'Guardando…' : draft.solved ? (active < levels.length - 1 ? 'Siguiente nivel →' : 'Ruta completada ✓') : 'Comprobar →') +
+    (saving || (draft.solved && lastPlayable) ? ' disabled' : '') + '>' +
+    (saving ? 'Guardando…' : draft.solved ? (lastPlayable ? finalButton : 'Siguiente nivel →') : 'Comprobar →') +
     '</button></div><div class="feedback' + (feedback ? ' ' + feedback.style : '') + '" id="feedback" tabindex="-1" role="status"></div>'
   if (feedback) {
     const region = get('feedback')
@@ -524,7 +540,7 @@ mission.addEventListener('keydown', event => {
 })
 
 function openLevel(index) {
-  if (saving || index > Object.keys(progress).length || index >= levels.length) return
+  if (saving || !levelAvailable(index, Object.keys(progress).length)) return
   active = index
   newDraft()
   render('heading')
@@ -601,6 +617,12 @@ async function checkMission() {
     return
   }
   const stars = scoreFor(draft.mistakes, draft.hint)
+  if (teacherPreview) {
+    draft.solved = true
+    draft.feedback = { style: 'good', title: 'Reto superado · ' + '★'.repeat(stars), message: level.explanation }
+    render('feedback')
+    return
+  }
   const key = 'l' + (active + 1)
   const previous = progress[key] ?? 0
   const saved = { ...progress, [key]: Math.max(previous, stars) }
@@ -631,7 +653,9 @@ async function checkMission() {
   }
   draft.solved = true
   const reward = stars > previous ? ' · +' + ((stars - previous) * 100) + ' XP' : ''
-  const ending = active === levels.length - 1 ? ' Has completado los quince retos y ganado la insignia Diseño de algoritmos.' : ''
+  const ending = active !== playableCount - 1 ? '' : playableCount < levels.length
+    ? ' Has completado los retos disponibles. Los niveles 11 a 15 están en revisión docente.'
+    : ' Has completado los quince retos y ganado la insignia Diseño de algoritmos.'
   draft.feedback = {
     style: 'good', title: (ending ? 'Ruta completada' : 'Reto superado') + ' · ' + '★'.repeat(stars) + reward,
     message: level.explanation + ending + storageWarning
@@ -705,7 +729,7 @@ if (offline) {
   }
   begin(startingProgress())
 } else {
-  const { startSession } = await import('../gate.js?v=panel')
+  const { startSession } = await import('../gate.js?v=revision-docente')
   startSession({
     get,
     conceal() {
@@ -716,12 +740,16 @@ if (offline) {
       account = user
       authVersion = version
       saving = false
+      teacherPreview = false
     },
     async onAuthorized(user, activeSession, isCurrent) {
       session = activeSession
-      const saved = await activeSession.loadProgress(user, gameId)
+      const [saved, access] = await Promise.all([
+        activeSession.loadProgress(user, gameId),
+        activeSession.loadCircuitoAccess(user)
+      ])
       if (!isCurrent()) return
-      begin(saved)
+      begin(saved, access)
     }
   })
 }
