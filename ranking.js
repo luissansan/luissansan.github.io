@@ -1,4 +1,4 @@
-import { AVATARS, BACKGROUNDS, FRAMES } from './cosmetics.js'
+import { BACKGROUNDS, FRAMES, resolveAvatarId } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
 import { TITLE_IDS } from './rewards.js'
 
@@ -9,10 +9,10 @@ const ALIAS_PATTERN = /^ALU-[A-HJ-NP-Z2-7]{4}$/
 export const PUBLIC_FIELDS = ['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars']
 
 export const SAMPLE_CLASS = [
-  { alias: 'ALU-K4M2', avatar: 'bucle', frame: 'doble', background: 'vinoteca', title: 'maestro', level: 6, stars: 22, accumulatedSeconds: 99999 },
-  { alias: 'ALU-Q2PN', avatar: 'rombo', frame: 'burdeos', background: 'abismo', title: 'arquitecto', level: 6, stars: 18, accumulatedSeconds: 10 },
-  { alias: 'ALU-7HCD', avatar: 'terminal', frame: 'fino', background: 'noche', title: 'aprendiz', level: 4, stars: 16, accumulatedSeconds: 50000 },
-  { alias: 'ALU-BR2T', avatar: 'nodo', frame: 'ninguno', background: 'marino', title: '', level: 3, stars: 20, accumulatedSeconds: 1 }
+  { alias: 'ALU-K4M2', avatar: 'barba', frame: 'doble', background: 'vinoteca', title: 'maestro', level: 6, stars: 22, accumulatedSeconds: 99999 },
+  { alias: 'ALU-Q2PN', avatar: 'boina', frame: 'burdeos', background: 'abismo', title: 'arquitecto', level: 6, stars: 18, accumulatedSeconds: 10 },
+  { alias: 'ALU-7HCD', avatar: 'gafas', frame: 'fino', background: 'noche', title: 'aprendiz', level: 4, stars: 16, accumulatedSeconds: 50000 },
+  { alias: 'ALU-BR2T', avatar: 'bigote', frame: 'ninguno', background: 'marino', title: '', level: 3, stars: 20, accumulatedSeconds: 1 }
 ]
 
 function whole(value, min, max) {
@@ -46,7 +46,7 @@ export function toPublicEntry(source = {}, uid = '') {
   const title = TITLE_IDS.includes(source.title) ? source.title : ''
   return {
     alias,
-    avatar: known(AVATARS, source.avatar, 'nodo'),
+    avatar: resolveAvatarId(source.avatar),
     frame: known(FRAMES, source.frame, 'ninguno'),
     background: known(BACKGROUNDS, source.background, 'marino'),
     title,

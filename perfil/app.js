@@ -106,7 +106,7 @@ openPage({
     function lookSection(title, items, selected) {
       const section = el('section', 'shop-group')
       section.append(el('h3', '', title))
-      const grid = el('div', 'look-grid')
+      const grid = el('div', 'look-grid' + (title === 'Avatar' ? ' look-grid-avatars' : ''))
       for (const item of items) {
         const owned = model.profile.owned.includes(item.id)
         const button = el('button', 'look-option')
@@ -120,9 +120,9 @@ openPage({
           swatch.style.background = item.color
           button.append(swatch)
         } else if (AVATARS.some(avatar => avatar.id === item.id)) {
-          button.append(portrait({ avatar: item.id, frame: 'ninguno' }, true))
+          button.append(portrait({ avatar: item.id, frame: 'ninguno' }))
         } else if (FRAMES.some(frame => frame.id === item.id)) {
-          button.append(portrait({ avatar: model.profile.avatar, frame: item.id }, true))
+          button.append(portrait({ avatar: model.profile.avatar, frame: item.id }))
         }
         const name = el('span', 'look-name', item.title)
         const price = el('span', 'look-price', owned ? (item.id === selected ? 'Equipado' : 'Elegir') : (item.cost ? item.cost + ' ★' : 'Incluido'))

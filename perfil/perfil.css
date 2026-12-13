@@ -22,15 +22,16 @@
 }
 
 .profile-portrait > .portrait {
-  width: clamp(75px, 11vw, 116px);
-  height: clamp(75px, 11vw, 116px);
-  margin-top: -35px;
+  width: clamp(92px, 12vw, 128px);
+  height: clamp(92px, 12vw, 128px);
+  margin-top: -42px;
   border-radius: 50%;
+  overflow: hidden;
 }
 
 .profile-portrait svg {
-  width: clamp(42px, 7vw, 68px);
-  height: clamp(42px, 7vw, 68px);
+  width: 100%;
+  height: 100%;
 }
 
 .profile-name-group { padding-top: 16px; }

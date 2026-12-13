@@ -131,9 +131,9 @@ service cloud.firestore {
       return data.keys().hasOnly(['spentStars', 'owned', 'avatar', 'frame', 'background'])
         && intBetween(data.spentStars, 0, 100000)
         && data.owned is list
-        && data.owned.size() <= 16
-        && data.owned.hasOnly(['nodo', 'terminal', 'rombo', 'bucle', 'ninguno', 'fino', 'burdeos', 'doble', 'marino', 'noche', 'abismo', 'vinoteca'])
-        && data.avatar in ['nodo', 'terminal', 'rombo', 'bucle']
+        && data.owned.size() <= 24
+        && data.owned.hasOnly(['cinta', 'bigote', 'gafas', 'gorra', 'rizos', 'lentes', 'boina', 'barba', 'nodo', 'terminal', 'rombo', 'bucle', 'ninguno', 'fino', 'burdeos', 'doble', 'marino', 'noche', 'abismo', 'vinoteca'])
+        && data.avatar in ['cinta', 'bigote', 'gafas', 'gorra', 'rizos', 'lentes', 'boina', 'barba', 'nodo', 'terminal', 'rombo', 'bucle']
         && data.frame in ['ninguno', 'fino', 'burdeos', 'doble']
         && data.background in ['marino', 'noche', 'abismo', 'vinoteca']
         && data.avatar in data.owned
@@ -144,18 +144,25 @@ service cloud.firestore {
     function emptyProfileCreate() {
       let data = request.resource.data;
       return data.spentStars == 0
-        && data.avatar == 'nodo'
+        && data.avatar == 'cinta'
         && data.frame == 'ninguno'
         && data.background == 'marino'
-        && data.owned.size() == 3
-        && data.owned.hasOnly(['nodo', 'ninguno', 'marino']);
+        && data.owned.size() == 4
+        && data.owned.hasOnly(['cinta', 'bigote', 'ninguno', 'marino']);
+    }
+
+    function addedFreeAvatar(id) {
+      return !(id in resource.data.owned) && (id in request.resource.data.owned);
     }
 
     function profileUpdateOk() {
-      let grew = request.resource.data.owned.size() > resource.data.owned.size();
+      let added = request.resource.data.owned.size() - resource.data.owned.size();
+      let freeAdds = (addedFreeAvatar('cinta') ? 1 : 0) + (addedFreeAvatar('bigote') ? 1 : 0);
+      let grew = added > 0;
+      let paid = request.resource.data.spentStars > resource.data.spentStars;
       return request.resource.data.spentStars >= resource.data.spentStars
         && request.resource.data.owned.hasAll(resource.data.owned)
-        && (!grew || request.resource.data.spentStars > resource.data.spentStars);
+        && (!grew || paid || added == freeAdds);
     }
 
     function validPresence() {
@@ -171,7 +178,7 @@ service cloud.firestore {
       return data.keys().hasOnly(['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars'])
         && data.alias is string
         && data.alias.matches('^ALU-[A-HJ-NP-Z2-7]{4}$')
-        && data.avatar in ['nodo', 'terminal', 'rombo', 'bucle']
+        && data.avatar in ['cinta', 'bigote', 'gafas', 'gorra', 'rizos', 'lentes', 'boina', 'barba', 'nodo', 'terminal', 'rombo', 'bucle']
         && data.frame in ['ninguno', 'fino', 'burdeos', 'doble']
         && data.background in ['marino', 'noche', 'abismo', 'vinoteca']
         && data.title in ['', 'aprendiz', 'arquitecto', 'maestro']

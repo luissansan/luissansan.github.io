@@ -53,7 +53,7 @@ openPage({
         avatar: entry.avatar,
         frame: entry.frame,
         background: entry.background
-      }))
+      }, true))
       const copy = el('div', 'rank-copy')
       copy.append(el('h2', '', entry.displayName || entry.alias))
       if (entry.displayName) copy.append(el('p', 'rank-alias', entry.alias))
