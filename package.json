@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test progress.test.js"
+    "test": "node --test progress.test.js rewards.test.js"
   }
 }

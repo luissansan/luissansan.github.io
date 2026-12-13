@@ -1,12 +1,18 @@
+import { levels } from './diagramas-de-flujo/levels.js'
+
 // Nivel 1: 0 XP y 0 estrellas.
 // Nivel N: (N - 1) * LEVEL_XP_STEP XP y (N - 1) * LEVEL_STAR_STEP estrellas.
 // Hay que cumplir las dos condiciones a la vez. Sube LEVEL_* para ajustar la curva.
 export const LEVEL_XP_STEP = 500
 export const LEVEL_STAR_STEP = 5
-const CIRCUITO_CHALLENGES = 15
+export const CIRCUITO_CHALLENGES = 15
 
-// Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}
-// sin pedir colecciones nuevas. xpFrom:
+// Cada estrella de Diagramas de flujo vale 100 pts. El reto 1 (l1) otorga
+// 100, 200 o 300 pts según saque 1, 2 o 3 estrellas. Los quince retos usan
+// la misma tasa, así que el total sigue siendo estrellas × 100 (máximo 4.500).
+export const POINTS_PER_STAR = 100
+
+// Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}. xpFrom:
 //   'stars' — la XP sale de las estrellas (xpPerStar). Así funciona circuito hoy.
 //   'field' — la XP es el número xp del documento, independiente de las estrellas.
 export const TOPICS = [
@@ -17,7 +23,7 @@ export const TOPICS = [
     href: '/diagramas-de-flujo/',
     challenges: CIRCUITO_CHALLENGES,
     maxStars: CIRCUITO_CHALLENGES * 3,
-    xpPerStar: 100,
+    xpPerStar: POINTS_PER_STAR,
     xpFrom: 'stars'
   }
 ]
@@ -66,6 +72,28 @@ export function levelProgress(xp, stars, rules) {
     starsRatio,
     ratio: Math.min(xpRatio, starsRatio)
   }
+}
+
+export const CHALLENGE_SCALE = levels.map((level, index) => ({
+  id: 'l' + (index + 1),
+  index: index + 1,
+  title: level.title,
+  pointsPerStar: POINTS_PER_STAR,
+  maxPoints: 3 * POINTS_PER_STAR
+}))
+
+export const FIRST_CHALLENGE = CHALLENGE_SCALE[0]
+
+export function pointsForScore(stars) {
+  return [1, 2, 3].includes(stars) ? stars * POINTS_PER_STAR : 0
+}
+
+export function pointsFromLevels(saved, challenges = CHALLENGE_SCALE.length) {
+  const normalized = normalizeProgress(saved, challenges)
+  return CHALLENGE_SCALE.slice(0, challenges).reduce(
+    (sum, row) => sum + pointsForScore(normalized[row.id] ?? 0),
+    0
+  )
 }
 
 export function formatCount(value) {

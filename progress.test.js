@@ -4,7 +4,7 @@ import { normalizeProgress as engineNormalize } from './diagramas-de-flujo/engin
 import {
   LEVEL_STAR_STEP, LEVEL_XP_STEP, TOPICS, aggregateTopics, formatLevelGap, formatTopicScore,
   levelProgress, normalizeProgress, studentLevel, summarizeTopic
-} from './progress.js?v=15-retos'
+} from './progress.js'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 
 test('0 estrellas y 0 XP es el nivel 1', () => {

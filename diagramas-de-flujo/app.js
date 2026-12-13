@@ -1,14 +1,24 @@
-import { levels, symbols } from './levels.js?v=15-retos'
-import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=15-retos'
+import { createAccount } from '../account-store.js'
+import { emptyProfile } from '../cosmetics.js'
+import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
 import { firebaseConfig } from '../firebase-config.js'
+import { openGuide } from '../guide-pro.js'
+import { levels, symbols } from './levels.js'
+import { trackPresence } from '../presence-client.js'
+import {
+  CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
+} from '../progress.js'
 import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
+import { accountStanding, consumeConsumable, emptyWallet, ownsGuide } from '../rewards.js'
+import { emptyTasks, taskBonus } from '../tasks.js'
 
 const get = id => document.getElementById(id)
 const mission = get('mission')
 const stage = get('workspace')
 const gate = get('gate')
 const demo = firebaseConfig === null
-const preview = isLocalPreview('juego')
+const teacherLocal = isLocalPreview('docente')
+const preview = isLocalPreview('juego') || teacherLocal
 const offline = demo || preview
 const gameId = 'circuito'
 const progressKey = 'circuito-tic-demo-v1'
@@ -26,18 +36,61 @@ let blockDrag
 let paletteDrag
 let draggedButton
 let session
+let player
 let account
 let saving = false
 let authVersion = 0
+let wallet = emptyWallet()
+let taskState = emptyTasks()
+let profile = emptyProfile()
 let teacherPreview = false
 let playableCount = levels.length
+
+function applyStored(stored) {
+  wallet = stored?.wallet ?? emptyWallet()
+  taskState = stored?.tasks ?? emptyTasks()
+  profile = stored?.profile ?? emptyProfile()
+}
+
+function viewStanding() {
+  const bonus = taskBonus(taskState)
+  return accountStanding({
+    gameXp: pointsFromLevels(progress),
+    gameStars: Object.values(progress).reduce((sum, score) => sum + score, 0),
+    taskXp: bonus.xp,
+    taskStars: bonus.stars,
+    spentPoints: wallet.spentPoints,
+    spentStars: profile.spentStars
+  })
+}
+
+function syncRank() {
+  if (!account) return
+  const view = viewStanding()
+  account.publishRank({
+    avatar: profile.avatar,
+    frame: profile.frame,
+    background: profile.background,
+    title: wallet.equippedTitle,
+    level: view.level.level,
+    stars: view.stars
+  })
+}
+
+function takeConsumable(key) {
+  const outcome = consumeConsumable(wallet, key)
+  if (!outcome.ok) return false
+  wallet = outcome.wallet
+  account?.saveWallet(wallet)
+  return true
+}
 
 function newDraft() {
   const level = levels[active]
   draft = {
     answer: level.kind === 'graph' ? { ...level.initial } : [],
     positions: {},
-    hint: false, mistakes: 0, feedback: null, solved: false
+    hint: false, mistakes: 0, feedback: null, solved: false, shieldUsed: false, wildUsed: false
   }
   selected = ''
   graphMessage = ''
@@ -75,13 +128,23 @@ function render(focus) {
   get('level-progress').textContent = completed + ' / ' + levels.length
   get('progress-bar').max = levels.length
   get('progress-bar').value = completed
+  const view = viewStanding()
+  const note = get('economy-note')
+  if (account?.degraded && !preview) {
+    note.hidden = false
+    note.textContent = account.notice
+  } else {
+    note.hidden = true
+  }
   get('construction-note').hidden = playableCount === levels.length
   const mode = teacherPreview
     ? 'Modo docente · pruebas sin guardar'
     : offline && !preview ? 'Modo demo · progreso en este navegador' : 'Sesión del aula · progreso en tu cuenta'
   get('stats').innerHTML = '<div class="mode"><span class="mode-dot"></span>' +
     mode +
-    '</div><div class="stat-points"><span>★ ' + stars + ' / ' + levels.length * 3 + '</span><span>' + (stars * 100) + ' XP</span></div>'
+    '</div><div class="stat-points"><span>★ ' + stars + ' / ' + (levels.length * 3) + '</span><span>' +
+    formatCount(pointsFromLevels(progress)) + ' XP</span><span class="point-available">' +
+    formatCount(view.availablePoints) + ' disponibles</span></div>'
   get('badges').innerHTML = '<h2 id="badges-title">Insignias</h2><div class="badge-list">' + badgeList.map(([at, name]) =>
     '<span class="badge ' + (at <= completed ? 'earned' : '') + '"><span aria-hidden="true">' +
     (at <= completed ? '✦' : '◇') + '</span><span class="sr-only">' + (at <= completed ? 'Ganada: ' : 'Por ganar: ') + '</span>' + name + '</span>'
@@ -110,6 +173,22 @@ function formatNumber(number) {
   return String(number).padStart(2, '0')
 }
 
+function pointMarkup() {
+  const row = CHALLENGE_SCALE[active]
+  const earned = pointsForScore(progress[row.id] ?? 0)
+  const view = viewStanding()
+  const scale = CHALLENGE_SCALE.map(item =>
+    '<li>Reto ' + item.index + ' · ' + item.title + ': hasta ' + formatCount(item.maxPoints) + ' pts</li>'
+  ).join('')
+  return '<div class="point-line"><span class="point-earned">Este reto: ' + formatCount(earned) + ' / ' +
+    formatCount(row.maxPoints) + ' pts</span><span class="point-gained">Ganados: ' + formatCount(view.xp) +
+    ' pts</span><span class="point-available">Disponibles: ' + formatCount(view.availablePoints) +
+    ' pts</span><span>Comodines: ' + wallet.consumables.hint + '</span><span>Escudos: ' +
+    wallet.consumables.shield + '</span></div><details class="scale-details"><summary>Escala de los ' + CHALLENGE_SCALE.length + ' retos</summary><ol>' +
+    scale + '</ol><p>El reto 1, ' + FIRST_CHALLENGE.title + ', otorga ' + FIRST_CHALLENGE.pointsPerStar +
+    ' pts por estrella y hasta ' + formatCount(FIRST_CHALLENGE.maxPoints) + ' pts.</p></details>'
+}
+
 function renderMission(focus) {
   const previousScroll = mission.querySelector('.graph-scroll')?.scrollLeft ?? 0
   clearPaletteDrag()
@@ -129,10 +208,15 @@ function renderMission(focus) {
   const instruction = level.instruction ? '<p class="instruction">' + level.instruction + '</p>' : ''
   mission.innerHTML =
     '<p class="mission-meta"><span>Nivel ' + formatNumber(active + 1) + '</span><span>' + level.topic + '</span></p>' +
-    '<h2 id="mission-title" tabindex="-1">' + level.title + '</h2><p class="mission-copy">' + level.mission +
+    '<h2 id="mission-title" tabindex="-1">' + level.title + '</h2>' + pointMarkup() +
+    '<p class="mission-copy">' + level.mission +
     '</p>' + instruction + activity +
     '<div class="controls">' +
-    '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
+    '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving || draft.solved ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
+    '<button type="button" class="btn outlined button secondary" data-act="wild"' +
+    (saving || draft.solved || draft.wildUsed || draft.hint || wallet.consumables.hint < 1 ? ' disabled' : '') +
+    ' aria-label="Comodín de pista, no resta estrella">Comodín · ' + wallet.consumables.hint + '</button>' +
+    (ownsGuide(wallet) ? '<button type="button" class="btn outlined button secondary" data-act="guide">Guía PRO</button>' : '') +
     '<button type="button" class="btn outlined button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
     '<button type="button" class="btn filled button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
     (saving || (draft.solved && lastPlayable) ? ' disabled' : '') + '>' +
@@ -611,6 +695,16 @@ async function checkMission() {
   const level = levels[active]
   const mistake = checkAnswer(level, draft.answer, draft.positions)
   if (mistake) {
+    if (!draft.shieldUsed && wallet.consumables.shield > 0 && takeConsumable('shield')) {
+      draft.shieldUsed = true
+      draft.feedback = {
+        style: 'info',
+        title: 'Escudo antifallo',
+        message: 'Este fallo no resta estrellas. Te quedan ' + wallet.consumables.shield + ' escudos. ' + mistake
+      }
+      renderMission('feedback')
+      return
+    }
     draft.mistakes++
     draft.feedback = { style: 'warn', title: 'Revisa tu circuito', message: mistake }
     renderMission('feedback')
@@ -639,7 +733,7 @@ async function checkMission() {
     saving = true
     renderMission()
     try {
-      const remote = await session.saveBestLevel(account, gameId, key, stars)
+      const remote = await session.saveBestLevel(player, gameId, key, stars)
       if (version !== authVersion) return
       progress = normalizeProgress(remote, levels.length)
     } catch {
@@ -661,6 +755,7 @@ async function checkMission() {
     message: level.explanation + ending + storageWarning
   }
   render('feedback')
+  syncRank()
 }
 
 mission.addEventListener('change', event => {
@@ -691,9 +786,28 @@ mission.addEventListener('click', event => {
     renderMission('[data-act="node"]')
     return
   }
+  if (act === 'guide') {
+    if (ownsGuide(wallet)) openGuide()
+    return
+  }
+  if (act === 'wild') {
+    if (draft.solved || draft.wildUsed || draft.hint || !takeConsumable('hint')) return
+    draft.wildUsed = true
+    draft.feedback = {
+      style: 'info',
+      title: 'Pista con comodín',
+      message: levels[active].hint + ' Esta pista no resta estrellas.'
+    }
+    renderMission('feedback')
+    return
+  }
   if (act === 'hint') {
     draft.hint = true
-    draft.feedback = { style: 'info', title: 'Pista', message: levels[active].hint }
+    draft.feedback = {
+      style: 'info',
+      title: 'Pista',
+      message: levels[active].hint + ' Esta pista resta una estrella en este intento.'
+    }
     renderMission('feedback')
     return
   }
@@ -725,11 +839,23 @@ if (offline) {
     get('profile').textContent = SESSION_LABEL
     get('profile-detail').textContent = SESSION_DETAIL
     get('profile').onclick = () => get('profile-dialog').showModal()
-    get('logout').onclick = () => { location.href = '/' }
+    get('logout').onclick = async () => {
+      const { flushPresence } = await import('../presence-client.js')
+      await flushPresence()
+      location.href = '/'
+    }
   }
-  begin(startingProgress())
+  account = createAccount({ preview: true })
+  const stored = await account.load()
+  applyStored(stored)
+  begin(startingProgress(), teacherLocal
+    ? { constructionOpen: false, teacherPreview: true }
+    : { constructionOpen: true, teacherPreview: false })
+  trackPresence(account, stored.presence)
+  syncRank()
 } else {
-  const { startSession } = await import('../gate.js?v=revision-docente')
+  const { startSession } = await import('../gate.js?v=15-recompensas')
+  const { flushPresence } = await import('../presence-client.js')
   startSession({
     get,
     conceal() {
@@ -737,19 +863,32 @@ if (offline) {
       stage.hidden = true
     },
     onUser(user, version) {
-      account = user
+      player = user
       authVersion = version
       saving = false
       teacherPreview = false
     },
+    async onLogout() {
+      await flushPresence()
+    },
     async onAuthorized(user, activeSession, isCurrent) {
       session = activeSession
+      try {
+        account = createAccount({ preview: false, session: activeSession, user })
+        const stored = await account.load()
+        if (!isCurrent()) return
+        applyStored(stored)
+        trackPresence(account, stored.presence)
+      } catch {
+        applyStored(null)
+      }
       const [saved, access] = await Promise.all([
         activeSession.loadProgress(user, gameId),
         activeSession.loadCircuitoAccess(user)
       ])
       if (!isCurrent()) return
       begin(saved, access)
+      syncRank()
     }
   })
 }

@@ -1,6 +1,6 @@
 // Datos de ejemplo solo para localhost. No hay alumnado real.
 export const SESSION_LABEL = 'Mi sesión'
-export const SESSION_DETAIL = 'Sesión del aula activa. El progreso se guarda en tu cuenta.'
+export const SESSION_DETAIL = 'Sesión del aula activa. El progreso se guarda en tu cuenta. Cierra la sesión antes de cerrar el navegador.'
 
 export const LOCAL_PANEL_PROGRESS = {
   circuito: {

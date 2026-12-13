@@ -56,7 +56,7 @@ export function portName(level, port) {
   return branch ? 'la rama ' + (branch === 'yes' ? 'Sí' : 'No') + ' de «' + name + '»' : 'la salida de «' + name + '»'
 }
 
-export { normalizeProgress } from '../progress.js?v=15-retos'
+export { normalizeProgress } from '../progress.js'
 
 export function scoreFor(mistakes, usedHint) {
   return Math.max(1, 3 - Number(usedHint) - Math.min(2, mistakes))

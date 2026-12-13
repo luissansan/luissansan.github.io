@@ -3,7 +3,9 @@ import {
   browserSessionPersistence, getAuth, GoogleAuthProvider, onAuthStateChanged, setPersistence,
   signInWithEmailAndPassword, signInWithPopup, signOut, updatePassword
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js'
-import { doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
+import {
+  collection, doc, getDocFromServer, getDocs, getFirestore, runTransaction, serverTimestamp, setDoc
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 
 export async function connect(config) {
   const app = initializeApp(config)
@@ -49,6 +51,67 @@ export async function connect(config) {
     async loadGame(user, gameId) {
       const saved = await getDocFromServer(gameDocument(user, gameId))
       return saved.data() ?? {}
+    },
+    async readPlayerDoc(user, segments) {
+      const saved = await getDocFromServer(doc(db, 'players', user.uid, ...segments))
+      return saved.data() ?? null
+    },
+    async writePlayerDoc(user, segments, data) {
+      await setDoc(doc(db, 'players', user.uid, ...segments), data)
+    },
+    async ensurePlayerDoc(user, segments, data) {
+      const ref = doc(db, 'players', user.uid, ...segments)
+      const payload = { ...data }
+      if (payload.markAt === 'SERVER') payload.markAt = serverTimestamp()
+      await runTransaction(db, async transaction => {
+        if (!(await transaction.get(ref)).exists()) transaction.set(ref, payload)
+      })
+    },
+    async readGradeClaims(user) {
+      const saved = await getDocs(collection(db, 'players', user.uid, 'gradeClaims'))
+      return saved.docs.map(item => {
+        const data = item.data()
+        const redeemedAt = typeof data.redeemedAt?.toDate === 'function'
+          ? data.redeemedAt.toDate().toISOString()
+          : ''
+        return {
+          evaluation: data.evaluation,
+          cost: data.cost,
+          redeemedAt,
+          status: data.status
+        }
+      })
+    },
+    async createGradeClaim(user, claim) {
+      const ref = doc(db, 'players', user.uid, 'gradeClaims', claim.evaluation)
+      const existing = await getDocFromServer(ref)
+      if (existing.exists()) return
+      try {
+        await setDoc(ref, {
+          evaluation: claim.evaluation,
+          cost: 2000,
+          redeemedAt: serverTimestamp(),
+          status: 'pendiente'
+        })
+      } catch (error) {
+        if (error.code !== 'permission-denied') throw error
+        const saved = await getDocFromServer(ref).catch(() => null)
+        if (!saved?.exists()) throw error
+      }
+    },
+    async writePresence(user, presence) {
+      await setDoc(doc(db, 'players', user.uid, 'presence', 'state'), {
+        accumulatedSeconds: presence.accumulatedSeconds,
+        lastMark: presence.lastMark,
+        markAt: serverTimestamp()
+      })
+    },
+    async readLeaderboard() {
+      const saved = await getDocs(collection(db, 'leaderboard'))
+      return saved.docs.map(item => ({ id: item.id, data: item.data() }))
+    },
+    async writeLeaderboard(user, data) {
+      await setDoc(doc(db, 'leaderboard', user.uid), data)
     },
     async loadCircuitoAccess(user) {
       const { signInProvider, claims } = await user.getIdTokenResult()

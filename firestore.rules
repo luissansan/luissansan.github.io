@@ -89,6 +89,96 @@ service cloud.firestore {
           || constructionIsOpen());
     }
 
+    function intBetween(value, min, max) {
+      return value is int && value >= min && value <= max;
+    }
+
+    function validRewardState() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['spentPoints', 'owned', 'equippedTitle', 'consumables'])
+        && intBetween(data.spentPoints, 0, 20000)
+        && data.owned is list
+        && data.owned.size() <= 12
+        && data.owned.hasOnly(['aprendiz', 'arquitecto', 'maestro', 'pionero', 'binaria', 'bucles', 'estrella', 'guia-pro'])
+        && data.equippedTitle is string
+        && data.equippedTitle in ['', 'aprendiz', 'arquitecto', 'maestro']
+        && (data.equippedTitle == '' || data.equippedTitle in data.owned)
+        && data.consumables is map
+        && data.consumables.keys().hasOnly(['hint', 'shield'])
+        && intBetween(data.consumables.hint, 0, 20)
+        && intBetween(data.consumables.shield, 0, 20);
+    }
+
+    function rewardUpdateOk() {
+      let grewOwned = request.resource.data.owned.size() > resource.data.owned.size();
+      let grewHint = request.resource.data.consumables.hint > resource.data.consumables.hint;
+      let grewShield = request.resource.data.consumables.shield > resource.data.consumables.shield;
+      let grew = grewOwned || grewHint || grewShield;
+      return request.resource.data.spentPoints >= resource.data.spentPoints
+        && request.resource.data.owned.hasAll(resource.data.owned)
+        && (!grew || request.resource.data.spentPoints > resource.data.spentPoints);
+    }
+
+    function validTaskState() {
+      return request.resource.data.keys().hasOnly(['claimed'])
+        && request.resource.data.claimed is list
+        && request.resource.data.claimed.size() <= 12
+        && request.resource.data.claimed.hasOnly(['supera-reto-1', 'reto-1-perfecto', 'cinco-retos', 'bucle-trazado', 'circuito-completo', 'traza-contador', 'explica-acumulador', 'centinela', 'valida-entrada']);
+    }
+
+    function validProfileState() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['spentStars', 'owned', 'avatar', 'frame', 'background'])
+        && intBetween(data.spentStars, 0, 100000)
+        && data.owned is list
+        && data.owned.size() <= 16
+        && data.owned.hasOnly(['nodo', 'terminal', 'rombo', 'bucle', 'ninguno', 'fino', 'burdeos', 'doble', 'marino', 'noche', 'abismo', 'vinoteca'])
+        && data.avatar in ['nodo', 'terminal', 'rombo', 'bucle']
+        && data.frame in ['ninguno', 'fino', 'burdeos', 'doble']
+        && data.background in ['marino', 'noche', 'abismo', 'vinoteca']
+        && data.avatar in data.owned
+        && data.frame in data.owned
+        && data.background in data.owned;
+    }
+
+    function emptyProfileCreate() {
+      let data = request.resource.data;
+      return data.spentStars == 0
+        && data.avatar == 'nodo'
+        && data.frame == 'ninguno'
+        && data.background == 'marino'
+        && data.owned.size() == 3
+        && data.owned.hasOnly(['nodo', 'ninguno', 'marino']);
+    }
+
+    function profileUpdateOk() {
+      let grew = request.resource.data.owned.size() > resource.data.owned.size();
+      return request.resource.data.spentStars >= resource.data.spentStars
+        && request.resource.data.owned.hasAll(resource.data.owned)
+        && (!grew || request.resource.data.spentStars > resource.data.spentStars);
+    }
+
+    function validPresence() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['accumulatedSeconds', 'lastMark', 'markAt'])
+        && intBetween(data.accumulatedSeconds, 0, 315360000)
+        && data.lastMark in ['enter', 'exit']
+        && data.markAt == request.time;
+    }
+
+    function validBoard() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars'])
+        && data.alias is string
+        && data.alias.matches('^ALU-[A-HJ-NP-Z2-7]{4}$')
+        && data.avatar in ['nodo', 'terminal', 'rombo', 'bucle']
+        && data.frame in ['ninguno', 'fino', 'burdeos', 'doble']
+        && data.background in ['marino', 'noche', 'abismo', 'vinoteca']
+        && data.title in ['', 'aprendiz', 'arquitecto', 'maestro']
+        && intBetween(data.level, 1, 30)
+        && intBetween(data.stars, 0, 500);
+    }
+
     match /classMembers/{email} {
       allow get: if (verifiedGoogleUser() || pinnedPasswordUser(resource.data))
         && request.auth.token.email == email;
@@ -113,6 +203,59 @@ service cloud.firestore {
       allow get: if enrolled() && request.auth.uid == uid;
       allow create: if enrolled() && request.auth.uid == uid && validCircuitoProgress({});
       allow update: if enrolled() && request.auth.uid == uid && validCircuitoProgress(resource.data.levels);
+    }
+
+    match /players/{uid}/rewards/state {
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validRewardState()
+        && request.resource.data.spentPoints == 0
+        && request.resource.data.owned.size() == 0
+        && request.resource.data.equippedTitle == ''
+        && request.resource.data.consumables.hint == 0
+        && request.resource.data.consumables.shield == 0;
+      allow update: if enrolled() && request.auth.uid == uid && validRewardState() && rewardUpdateOk();
+    }
+
+    match /players/{uid}/tasks/state {
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validTaskState()
+        && request.resource.data.claimed.size() == 0;
+      allow update: if enrolled() && request.auth.uid == uid && validTaskState()
+        && request.resource.data.claimed.hasAll(resource.data.claimed);
+    }
+
+    match /players/{uid}/profile/state {
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validProfileState() && emptyProfileCreate();
+      allow update: if enrolled() && request.auth.uid == uid && validProfileState() && profileUpdateOk();
+    }
+
+    match /players/{uid}/presence/state {
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validPresence()
+        && request.resource.data.accumulatedSeconds == 0
+        && request.resource.data.lastMark == 'enter';
+      allow update: if enrolled() && request.auth.uid == uid && validPresence()
+        && request.resource.data.accumulatedSeconds >= resource.data.accumulatedSeconds
+        && request.resource.data.accumulatedSeconds - resource.data.accumulatedSeconds <= 43200
+        && (request.resource.data.lastMark != 'enter'
+          || request.resource.data.accumulatedSeconds == resource.data.accumulatedSeconds);
+    }
+
+    match /players/{uid}/gradeClaims/{evaluation} {
+      allow get, list: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid
+        && evaluation.matches('^[0-9]{4}-[1-3]$')
+        && request.resource.data.keys().hasOnly(['evaluation', 'cost', 'redeemedAt', 'status'])
+        && request.resource.data.evaluation == evaluation
+        && request.resource.data.cost == 2000
+        && request.resource.data.status == 'pendiente'
+        && request.resource.data.redeemedAt == request.time;
+    }
+
+    match /leaderboard/{uid} {
+      allow get, list: if enrolled();
+      allow create, update: if enrolled() && request.auth.uid == uid && validBoard();
     }
   }
 }

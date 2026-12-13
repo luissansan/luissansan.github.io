@@ -1,0 +1,68 @@
+import { AVATARS, BACKGROUNDS, FRAMES } from './cosmetics.js'
+import { TITLE_IDS } from './rewards.js'
+
+// El ranking no usa el tiempo ni datos personales.
+// La etiqueta ALU- es un código anónimo, no un nombre.
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ234567'
+const ALIAS_PATTERN = /^ALU-[A-HJ-NP-Z2-7]{4}$/
+
+export const PUBLIC_FIELDS = ['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars']
+
+export const SAMPLE_CLASS = [
+  { alias: 'ALU-K4M2', avatar: 'bucle', frame: 'doble', background: 'vinoteca', title: 'maestro', level: 6, stars: 22, accumulatedSeconds: 99999 },
+  { alias: 'ALU-Q2PN', avatar: 'rombo', frame: 'burdeos', background: 'abismo', title: 'arquitecto', level: 6, stars: 18, accumulatedSeconds: 10 },
+  { alias: 'ALU-7HCD', avatar: 'terminal', frame: 'fino', background: 'noche', title: 'aprendiz', level: 4, stars: 16, accumulatedSeconds: 50000 },
+  { alias: 'ALU-BR2T', avatar: 'nodo', frame: 'ninguno', background: 'marino', title: '', level: 3, stars: 20, accumulatedSeconds: 1 }
+]
+
+function whole(value, min, max) {
+  const number = Math.floor(Number(value))
+  if (!Number.isFinite(number)) return min
+  return Math.min(max, Math.max(min, number))
+}
+
+export function anonymousAlias(uid) {
+  let hash = 2166136261
+  const text = String(uid ?? '')
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  let code = ''
+  for (let index = 0; index < 4; index += 1) {
+    code += ALPHABET[Math.abs(hash) % ALPHABET.length]
+    hash = Math.imul(hash, 16777619) + index + 1
+  }
+  return 'ALU-' + code
+}
+
+function known(list, id, fallback) {
+  return list.some(item => item.id === id) ? id : fallback
+}
+
+export function toPublicEntry(source = {}, uid = '') {
+  const rawAlias = typeof source.alias === 'string' ? source.alias : ''
+  const alias = ALIAS_PATTERN.test(rawAlias) ? rawAlias : anonymousAlias(uid || 'aula')
+  const title = TITLE_IDS.includes(source.title) ? source.title : ''
+  return {
+    alias,
+    avatar: known(AVATARS, source.avatar, 'nodo'),
+    frame: known(FRAMES, source.frame, 'ninguno'),
+    background: known(BACKGROUNDS, source.background, 'marino'),
+    title,
+    level: whole(source.level, 1, 30),
+    stars: whole(source.stars, 0, 500)
+  }
+}
+
+export function rankEntries(entries) {
+  return entries.map(entry => {
+    const pub = toPublicEntry(entry, entry.uid || '')
+    if (entry.yours) pub.yours = true
+    return pub
+  }).sort((left, right) => {
+    if (right.level !== left.level) return right.level - left.level
+    if (right.stars !== left.stars) return right.stars - left.stars
+    return left.alias.localeCompare(right.alias, 'es')
+  })
+}
