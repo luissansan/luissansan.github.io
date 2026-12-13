@@ -8,8 +8,8 @@
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
   <link rel="stylesheet" href="/styles.css?v=recompensas">
-  <link rel="stylesheet" href="/perfil/perfil.css?v=perfil-nombre">
-  <script type="module" src="/perfil/app.js?v=perfil-nombre"></script>
+  <link rel="stylesheet" href="/perfil/perfil.css?v=edicion-en-perfil">
+  <script type="module" src="/perfil/app.js?v=edicion-en-perfil"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -34,7 +34,34 @@
         <p>Un momento, estamos preparando los retos.</p>
       </div>
     </section>
-    <div id="content" class="page-stack" hidden></div>
+    <div id="content" class="page-stack" hidden>
+      <section id="profile-summary" class="profile-summary card-panel" aria-labelledby="profile-name">
+        <div class="profile-cover" aria-hidden="true"></div>
+        <div class="profile-header">
+          <div id="profile-portrait" class="profile-portrait" aria-hidden="true"></div>
+          <div class="profile-name-group">
+            <h1 id="profile-name">Mi perfil</h1>
+            <p id="profile-alias" class="profile-alias" hidden></p>
+            <p id="profile-title-chip" class="title-chip" hidden></p>
+          </div>
+          <button id="edit-display-name" class="btn filled button primary" type="button" aria-expanded="false" aria-controls="display-name-form">Editar nombre</button>
+        </div>
+        <form id="display-name-form" class="profile-name-form" novalidate hidden>
+          <p>Tu clase verá este nombre en el ranking. Si lo dejas vacío, se mostrará tu alias del aula.</p>
+          <div class="input-field">
+            <input id="display-name" name="display-name" type="text" autocomplete="nickname" placeholder=" " aria-describedby="display-name-status">
+            <label for="display-name">Nombre visible</label>
+          </div>
+          <div class="controls">
+            <button id="save-display-name" class="btn filled button primary" type="submit">Guardar nombre</button>
+            <button id="cancel-display-name" class="btn outlined button secondary" type="button">Cancelar</button>
+          </div>
+        </form>
+        <p id="display-name-status" class="profile-name-status shop-status" role="status"></p>
+        <div id="profile-stats" class="profile-stats" hidden></div>
+      </section>
+      <div id="profile-details" class="profile-details"></div>
+    </div>
   </main>
   <footer class="footer"><div class="shell"><span>Circuito · TIC I</span></div></footer>
   <dialog id="profile-dialog" aria-labelledby="profile-title">
@@ -43,23 +70,6 @@
       <h2 id="profile-title">Tu sesión</h2>
       <p id="profile-detail"></p>
       <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
-    </div>
-  </dialog>
-  <dialog id="display-name-dialog" aria-labelledby="display-name-title">
-    <div class="dialog-body">
-      <h2 id="display-name-title">Editar nombre visible</h2>
-      <p>Tu clase verá este nombre en el ranking. Si lo dejas vacío, se mostrará tu alias del aula.</p>
-      <form id="display-name-form" novalidate>
-        <div class="input-field">
-          <input id="display-name" name="display-name" type="text" autocomplete="nickname" placeholder=" " autofocus>
-          <label for="display-name">Nombre visible</label>
-        </div>
-        <p id="display-name-status" class="shop-status" role="status"></p>
-        <div class="controls">
-          <button id="cancel-display-name" class="btn outlined button secondary" type="button">Cancelar</button>
-          <button id="save-display-name" class="btn filled button primary" type="submit">Guardar nombre</button>
-        </div>
-      </form>
     </div>
   </dialog>
   <noscript><p class="shell">Activa JavaScript para usar Circuito.</p></noscript>

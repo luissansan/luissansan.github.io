@@ -17,17 +17,15 @@ openPage({
   get,
   conceal() { get('content').hidden = true },
   async run(ctx) {
-    const [summary, loadedName] = await Promise.all([
-      loadSummary(ctx), ctx.account.loadDisplayName().catch(() => null)
-    ])
     if (ctx.isCurrent?.() === false) return
-    let model = composeAccount(summary, ctx.stored.tasks, ctx.stored.wallet, ctx.stored.profile)
-    let displayName = loadedName ?? ''
+    let displayName = ''
+    let nameSaved = false
     let busy = false
-    let status = loadedName === null ? 'No se pudo cargar el nombre del ranking.' : ''
+    let status = ''
     const content = get('content')
+    const details = get('profile-details')
     const alias = anonymousAlias(ctx.account.uid)
-    const nameDialog = get('display-name-dialog')
+    const edit = get('edit-display-name')
     const nameForm = get('display-name-form')
     const nameField = get('display-name')
     const nameStatus = get('display-name-status')
@@ -44,55 +42,44 @@ openPage({
       }
     }
 
-    function profileHeader() {
+    function paintName() {
+      get('profile-name').textContent = displayName || alias
+      get('profile-alias').textContent = alias
+      get('profile-alias').hidden = !displayName
+    }
+
+    function paintAppearance(profile, title) {
+      get('profile-summary').className = 'profile-summary card-panel bg-' + profile.background
+      get('profile-portrait').replaceChildren(portrait(profile))
+      const chip = get('profile-title-chip')
+      chip.textContent = title ? titleName(title) : ''
+      chip.hidden = !title
+    }
+
+    function paintStats() {
       const view = model.view
-      const profile = model.profile
-      const card = el('section', 'profile-summary card-panel bg-' + profile.background)
-      card.setAttribute('aria-labelledby', 'profile-name')
-      const cover = el('div', 'profile-cover')
-      cover.setAttribute('aria-hidden', 'true')
-
-      const header = el('div', 'profile-header')
-      const identity = el('div', 'profile-name-group')
-      const name = el('h1', '', displayName || alias)
-      name.id = 'profile-name'
-      identity.append(name)
-      if (displayName) identity.append(el('p', 'profile-alias', alias))
-      if (model.wallet.equippedTitle) identity.append(el('p', 'title-chip', titleName(model.wallet.equippedTitle)))
-      const edit = el('button', 'btn filled button primary', 'Editar nombre')
-      edit.type = 'button'
-      edit.id = 'edit-display-name'
-      edit.setAttribute('aria-haspopup', 'dialog')
-      edit.setAttribute('aria-controls', nameDialog.id)
-      edit.onclick = () => {
-        nameField.value = displayName
-        nameField.removeAttribute('aria-invalid')
-        nameStatus.textContent = ''
-        nameDialog.showModal()
-      }
-      header.append(portrait(profile), identity, edit)
-
-      const balance = el('div', 'profile-stats')
+      const balance = get('profile-stats')
       balance.dataset.level = String(view.level.level)
       balance.dataset.stars = String(view.stars)
       balance.dataset.availableStars = String(view.availableStars)
-      balance.append(
+      balance.replaceChildren(
         meter('Nivel', String(view.level.level), '', 'level'),
         meter('Retos superados', formatCount(model.summary.games[0]?.completed ?? 0), '', 'xp'),
         meter('Estrellas totales', formatCount(view.stars), '★', 'stars')
       )
-      card.append(cover, header, balance)
-      return card
+      balance.hidden = false
     }
 
     function paint() {
       const profile = model.profile
-      content.replaceChildren(profileHeader())
-      if (ctx.account.notice) content.append(el('p', 'cloud-notice', ctx.account.notice))
+      paintAppearance(profile, model.wallet.equippedTitle)
+      paintStats()
+      details.replaceChildren()
+      if (ctx.account.notice) details.append(el('p', 'cloud-notice', ctx.account.notice))
       if (status) {
         const live = el('p', 'shop-status', status)
         live.setAttribute('role', 'status')
-        content.append(live)
+        details.append(live)
       }
       const sections = el('div', 'profile-sections')
       sections.setAttribute('role', 'navigation')
@@ -113,9 +100,7 @@ openPage({
       )
       const achievements = statusSection()
       achievements.id = 'logros'
-      content.append(sections, appearance, achievements)
-      content.hidden = false
-      get('gate').hidden = true
+      details.append(sections, appearance, achievements)
     }
 
     function lookSection(title, items, selected) {
@@ -185,10 +170,28 @@ openPage({
       return article
     }
 
-    cancelNameButton.onclick = () => nameDialog.close()
-    nameDialog.oncancel = event => {
-      if (saveNameButton.disabled) event.preventDefault()
+    function toggleEditor(open) {
+      nameForm.hidden = !open
+      edit.setAttribute('aria-expanded', String(open))
+      if (open) {
+        nameField.value = displayName
+        nameField.removeAttribute('aria-invalid')
+        nameField.focus()
+      } else {
+        edit.focus()
+      }
     }
+
+    edit.onclick = () => {
+      if (saveNameButton.disabled) return
+      nameStatus.textContent = ''
+      toggleEditor(nameForm.hidden)
+    }
+    cancelNameButton.onclick = () => {
+      nameStatus.textContent = ''
+      toggleEditor(false)
+    }
+    nameField.oninput = () => nameField.removeAttribute('aria-invalid')
     nameForm.onsubmit = async event => {
       event.preventDefault()
       if (saveNameButton.disabled) return
@@ -204,21 +207,56 @@ openPage({
       saveNameButton.disabled = true
       cancelNameButton.disabled = true
       try {
-        displayName = await ctx.account.saveDisplayName(normalized)
-        nameDialog.close()
+        const savedName = await ctx.account.saveDisplayName(normalized)
         if (ctx.isCurrent?.() === false) return
-        status = displayName ? 'Nombre actualizado en el ranking.' : 'El ranking volverá a mostrar tu alias del aula.'
-        paint()
-        get('edit-display-name').focus()
+        displayName = savedName
+        nameSaved = true
+        paintName()
+        nameStatus.textContent = displayName ? 'Nombre actualizado en el ranking.' : 'El ranking volverá a mostrar tu alias del aula.'
+        toggleEditor(false)
       } catch {
+        if (ctx.isCurrent?.() === false) return
         nameStatus.textContent = 'No se pudo guardar el nombre. Vuelve a intentarlo.'
       } finally {
-        saveNameButton.disabled = false
-        cancelNameButton.disabled = false
+        if (ctx.isCurrent?.() !== false) {
+          saveNameButton.disabled = false
+          cancelNameButton.disabled = false
+        }
       }
     }
 
-    content.addEventListener('click', async event => {
+    nameForm.hidden = true
+    edit.setAttribute('aria-expanded', 'false')
+    nameField.value = ''
+    nameStatus.textContent = ''
+    saveNameButton.disabled = false
+    cancelNameButton.disabled = false
+    get('profile-stats').hidden = true
+    details.replaceChildren()
+    details.onclick = null
+    paintName()
+    paintAppearance(ctx.stored.profile, ctx.stored.wallet.equippedTitle)
+    content.hidden = false
+    get('gate').hidden = true
+
+    ctx.account.loadDisplayName().then(name => {
+      if (ctx.isCurrent?.() === false || nameSaved) return
+      if (!nameForm.hidden && nameField.value === displayName) nameField.value = name
+      displayName = name
+      paintName()
+    }).catch(() => {
+      if (ctx.isCurrent?.() === false || nameSaved || nameStatus.textContent) return
+      nameStatus.textContent = 'No se pudo cargar el nombre actual del ranking.'
+    })
+
+    const summary = await loadSummary(ctx).catch(() => null)
+    if (ctx.isCurrent?.() === false) return
+    if (!summary) {
+      details.append(el('p', 'cloud-notice', 'No se pudieron cargar las estadísticas y el aspecto.'))
+      return
+    }
+    let model = composeAccount(summary, ctx.stored.tasks, ctx.stored.wallet, ctx.stored.profile)
+    details.onclick = async event => {
       const button = event.target.closest('button[data-act]')
       if (!button || busy) return
       const { act, id } = button.dataset
@@ -249,7 +287,7 @@ openPage({
         : 'Aspecto equipado. No se han gastado estrellas.'
       paint()
       publishStanding(ctx, model)
-    })
+    }
 
     paint()
     trackPresence(ctx.account, ctx.stored.presence)
