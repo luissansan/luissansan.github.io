@@ -1,4 +1,4 @@
-import { normalizeProgress } from './progress.js'
+import { CIRCUITO_CHALLENGES, normalizeProgress } from './progress.js'
 
 // Las ligadas se reclaman cuando el progreso de Diagramas de flujo ya las cumple.
 // Las manuales las marca el alumno una sola vez, cuando de verdad las ha hecho.
@@ -43,10 +43,10 @@ export const TASKS = [
     id: 'circuito-completo',
     kind: 'linked',
     title: 'Ruta completa',
-    detail: 'Supera los diez retos de Diagramas de flujo.',
+    detail: 'Supera los quince retos de Diagramas de flujo.',
     xp: 150,
     stars: 1,
-    ready: levels => Object.keys(levels).length >= 10
+    ready: levels => Object.keys(levels).length >= CIRCUITO_CHALLENGES
   },
   {
     id: 'traza-contador',
@@ -106,7 +106,7 @@ export function claimTask(state, taskId, levels) {
   const task = taskById(taskId)
   if (!task) return { ok: false, error: 'no-existe', state: current }
   if (current.claimed.includes(task.id)) return { ok: false, error: 'ya-reclamada', state: current }
-  const progress = normalizeProgress(levels ?? {}, 10)
+  const progress = normalizeProgress(levels ?? {}, CIRCUITO_CHALLENGES)
   if (task.kind === 'linked' && !task.ready(progress)) {
     return { ok: false, error: 'pendiente', state: current }
   }
@@ -128,7 +128,7 @@ export function taskBonus(state) {
 
 export function taskSnapshot(state, levels) {
   const current = normalizeTasks(state)
-  const progress = normalizeProgress(levels ?? {}, 10)
+  const progress = normalizeProgress(levels ?? {}, CIRCUITO_CHALLENGES)
   let ready = 0
   let claimed = 0
   for (const task of TASKS) {

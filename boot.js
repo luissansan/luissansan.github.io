@@ -17,7 +17,7 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=recompensas').then(({ startSession }) => startSession({
+  return import('./gate.js?v=15-recompensas').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},

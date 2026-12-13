@@ -1,0 +1,118 @@
+.is-builder .mission-copy {
+  white-space: pre-line;
+  margin-bottom: 12px;
+}
+
+.is-builder .graph-move-instruction {
+  margin-top: 0;
+}
+
+.builder-layout {
+  display: grid;
+  grid-template-columns: minmax(138px, 22%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.block-palette {
+  position: sticky;
+  top: 10px;
+  padding: 12px;
+  background: var(--board);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.palette-blocks {
+  display: grid;
+  gap: 6px;
+  max-height: min(680px, calc(100dvh - 60px));
+  overflow: auto;
+  padding: 3px;
+}
+
+.palette-blocks p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.palette-block {
+  width: 100%;
+  min-height: 36px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.palette-block.decision { min-height: 51px; }
+.palette-block:active { cursor: grabbing; }
+
+.palette-ghost {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 138px;
+  pointer-events: none;
+  opacity: .9;
+}
+
+.builder-layout .graph-board {
+  transition: box-shadow .15s ease;
+}
+
+.builder-layout .graph-board.is-drop-target {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.builder-layout .graph-canvas { min-width: 365px; }
+.builder-layout .graph-node { width: min(32%, 150px); }
+.builder-layout .graph-node:is(.start-node, .end-node) { width: min(23%, 96px); }
+
+.empty-board {
+  position: absolute;
+  inset: 45px 20px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  margin: 0;
+  pointer-events: none;
+  font-weight: 650;
+}
+
+.remove-block {
+  position: absolute;
+  top: -9px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.remove-block:hover { background: var(--wine-bright); }
+
+@media (max-width: 960px) {
+  .builder-layout { grid-template-columns: minmax(0, 1fr); }
+  .block-palette { position: static; }
+  .palette-blocks {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .builder-layout .graph-board { transition: none; }
+}

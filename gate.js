@@ -1,4 +1,4 @@
-import { connect } from './cloud.js?v=recompensas'
+import { connect } from './cloud.js?v=15-recompensas'
 import { firebaseConfig } from './firebase-config.js'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 

@@ -127,7 +127,7 @@ export const levels = [
     operations: { init: assign('tries', () => 0), check: s => s.tries < 3, read: assign('code', s => s.códigos[s.tries]), code: s => s.code === 7, inc: assign('tries', s => s.tries + 1), win: show('Abierto'), lose: show('Cerrado') }
   },
   {
-    title: 'Misión final: marcador', topic: 'Bucle con decisión interna', stage: 'Desafíos', kind: 'graph',
+    title: 'Marcador del torneo', topic: 'Bucle con decisión interna', stage: 'Desafíos', kind: 'graph',
     mission: 'Lee todas las puntuaciones de un torneo hasta encontrar −1. Las puntuaciones de 50 o más suman un clasificado. Al final, muestra cuántas se han clasificado. El −1 sirve para terminar la lectura.',
     instruction: 'Construye el circuito completo. Tanto una puntuación clasificada como una que se queda por debajo deben llevar a la siguiente lectura.',
     hint: 'Lee el primer dato antes del rombo del −1. Si sigue el torneo, usa otro rombo para decidir si sumas. Los dos caminos vuelven al bloque de lectura.',
@@ -146,6 +146,112 @@ export const levels = [
       read: s => { s.score = s.puntuaciones[s.index++] },
       more: s => s.score !== -1, pass: s => s.score >= 50, inc: assign('count', s => s.count + 1),
       out: output(s => s.count)
+    }
+  },
+  {
+    title: 'El doble', topic: 'Construir una secuencia', stage: 'Construcción', kind: 'graph', builder: true,
+    mission: 'Lee un número, calcula su doble y muestra el resultado.',
+    hint: 'Después de Inicio, necesitas leer el dato antes de hacer ningún cálculo.',
+    explanation: 'La secuencia pasa de la entrada al cálculo y del cálculo a la salida.',
+    height: 420,
+    nodes: [start(), io('out', 'Mostrar doble'), process('double', 'doble ← n × 2'), end(), io('read', 'Leer n')],
+    edges: { start: 'read', read: 'double', double: 'out', out: 'end' },
+    samples: [{ input: { n: 4 }, output: [8] }, { input: { n: -3 }, output: [-6] }],
+    operations: { double: assign('double', s => s.n * 2), out: output(s => s.double) }
+  },
+  {
+    title: 'Pulsera del evento', topic: 'Construir una decisión', stage: 'Construcción', kind: 'graph', builder: true,
+    mission: 'Lee la edad de una persona. Si tiene 16 años o más, muestra «Pulsera azul». Si tiene menos, muestra «Pulsera blanca». Termina después de mostrar la pulsera.',
+    hint: 'Del rombo salen dos flechas. Cada rama debe mostrar una pulsera distinta y llegar a Fin.',
+    explanation: 'La edad de 16 años pertenece a la rama Sí porque el rombo comprueba «mayor o igual».',
+    height: 450,
+    nodes: [
+      start(), io('white', 'Mostrar «Pulsera blanca»'), decision('age', '¿Edad ≥ 16?'),
+      io('read', 'Leer edad'), end(), io('blue', 'Mostrar «Pulsera azul»')
+    ],
+    edges: { start: 'read', read: 'age', 'age:yes': 'blue', 'age:no': 'white', blue: 'end', white: 'end' },
+    samples: [{ input: { edad: 15 }, output: ['Pulsera blanca'] }, { input: { edad: 16 }, output: ['Pulsera azul'] }],
+    operations: { age: s => s.edad >= 16, blue: show('Pulsera azul'), white: show('Pulsera blanca') }
+  },
+  {
+    title: 'Descuento en la tienda', topic: 'Desvío y reunión de ramas', stage: 'Construcción', kind: 'graph', builder: true,
+    mission: 'Lee el importe de una compra. Si llega a 50 €, aplica un descuento del 10 %. Si es menor, conserva el importe. Muestra el total a pagar con un máximo de dos decimales y termina.',
+    instruction: 'Hay dos bloques de sobra. Déjalos en el menú lateral.',
+    hint: 'La rama Sí cambia el importe. La rama No puede ir directamente al mismo bloque que muestra el total.',
+    explanation: 'El descuento se calcula solo cuando corresponde. Ambas ramas acaban mostrando el importe que se debe pagar.',
+    height: 465,
+    nodes: [
+      start(), process('surcharge', 'Subir el importe un 10 %'), io('read', 'Leer importe'), end(),
+      io('out', 'Mostrar el total a pagar'), decision('check', '¿Importe ≥ 50 €?'),
+      io('original', 'Mostrar el importe inicial'), process('discount', 'Descontar un 10 %')
+    ],
+    edges: { start: 'read', read: 'check', 'check:yes': 'discount', 'check:no': 'out', discount: 'out', out: 'end' },
+    samples: [
+      { input: { importe: 49 }, output: [49] }, { input: { importe: 50 }, output: [45] },
+      { input: { importe: 57.35 }, output: [51.62] }
+    ],
+    operations: {
+      read: assign('total', s => s.importe), check: s => s.total >= 50,
+      discount: assign('total', s => Math.round(Math.round(s.total * 100) * 9 / 10) / 100),
+      surcharge: assign('total', s => s.total * 1.1),
+      out: output(s => Number(s.total.toFixed(2))), original: output(s => s.importe)
+    }
+  },
+  {
+    title: 'Cuenta de tres en tres', topic: 'Construir un bucle', stage: 'Construcción', kind: 'graph', builder: true,
+    mission: 'Lee un entero N. Muestra los múltiplos positivos de 3 que no superen N, en orden. Empieza en 3 y avanza de tres en tres, comprobando el límite antes de mostrar cada valor. Si N es menor que 3, termina sin mostrar ningún número.',
+    instruction: 'Hay tres bloques de sobra. El diagrama debe poder terminar aunque no entre en el bucle.',
+    hint: 'Después de mostrar un valor, súmale 3 y vuelve a comprobar si sigue dentro del límite.',
+    explanation: 'El rombo se comprueba antes de cada salida. La suma de 3 pasa directamente al siguiente múltiplo.',
+    height: 590,
+    nodes: [
+      start(), process('one', 'múltiplo ← 1'), decision('check', '¿múltiplo ≤ N?'), io('out', 'Mostrar múltiplo'),
+      process('next', 'múltiplo ← múltiplo + 3'), io('limit', 'Mostrar N'), end(), io('read', 'Leer N'),
+      process('advance', 'múltiplo ← múltiplo + 1'), process('init', 'múltiplo ← 3')
+    ],
+    edges: { start: 'read', read: 'init', init: 'check', 'check:yes': 'out', 'check:no': 'end', out: 'next', next: 'check' },
+    samples: [{ input: { N: 2 }, output: [] }, { input: { N: 9 }, output: [3, 6, 9] }, { input: { N: 10 }, output: [3, 6, 9] }],
+    operations: {
+      one: assign('multiple', () => 1), init: assign('multiple', () => 3), check: s => s.multiple <= s.N,
+      next: assign('multiple', s => s.multiple + 3), advance: assign('multiple', s => s.multiple + 1),
+      out: output(s => s.multiple), limit: output(s => s.N)
+    }
+  },
+  {
+    title: 'El registro de préstamos', topic: 'Bucle, validación y dos contadores', stage: 'Construcción', kind: 'graph', builder: true,
+    mission: 'La biblioteca quiere resumir una sesión de préstamos. Pon a cero los contadores de aceptados y rechazados. Lee una solicitud cada vez. Cada solicitud incluye si el carné es válido y cuántos libros tiene pendientes esa persona. El aviso «FIN» termina la lectura y no cuenta como solicitud.\n\n' +
+      'Para cada solicitud, comprueba primero el carné. Si es inválido, suma un rechazo sin comprobar los libros. Si es válido, solo se admite el préstamo cuando tiene menos de 3 libros pendientes. Suma un aceptado o un rechazo según corresponda y vuelve a leer. Al recibir «FIN», muestra primero los aceptados y después los rechazados.',
+    instruction: 'Hay cuatro bloques de sobra. Usa las pruebas para revisar el límite de libros y el aviso «FIN».',
+    hint: 'Comprueba «FIN» antes del carné. El carné inválido y el límite de libros comparten el mismo bloque de rechazo.',
+    explanation: 'El aviso «FIN» sale del bucle sin tocar los contadores. El carné y el número de libros determinan qué contador sube en cada vuelta.',
+    height: 840,
+    nodes: [
+      start(), process('reset', 'Poner rechazados a 0'), io('read', 'Leer solicitud'),
+      decision('finish', '¿Solicitud = FIN?'), io('outRejected', 'Mostrar rechazados'), decision('inclusive', '¿Libros ≤ 3?'),
+      decision('card', '¿Carné válido?'), process('accept', 'Sumar 1 a aceptados'), end(),
+      decision('quota', '¿Libros < 3?'), process('reject', 'Sumar 1 a rechazados'), io('outTotal', 'Mostrar total de solicitudes'),
+      process('init', 'Poner ambos contadores a 0'), io('outAccepted', 'Mostrar aceptados'),
+      process('double', 'Sumar 2 a rechazados')
+    ],
+    edges: {
+      start: 'init', init: 'read', read: 'finish', 'finish:yes': 'outAccepted', 'finish:no': 'card',
+      'card:yes': 'quota', 'card:no': 'reject', 'quota:yes': 'accept', 'quota:no': 'reject',
+      accept: 'read', reject: 'read', outAccepted: 'outRejected', outRejected: 'end'
+    },
+    samples: [
+      { label: 'Sin solicitudes', input: { solicitudes: ['FIN'] }, output: [0, 0] },
+      { label: 'Carné y límite', input: { solicitudes: [[true, 2], [true, 3], [false, 0], [true, 0], 'FIN'] }, output: [2, 2] },
+      { label: 'Datos después de FIN', input: { solicitudes: [[false, 1], 'FIN', [true, 0]] }, output: [0, 1] }
+    ],
+    operations: {
+      init: s => Object.assign(s, { index: 0, accepted: 0, rejected: 0 }),
+      read: s => { s.request = s.solicitudes[s.index++] },
+      finish: s => s.request === 'FIN', card: s => s.request[0], quota: s => s.request[1] < 3,
+      inclusive: s => s.request[1] <= 3,
+      accept: assign('accepted', s => s.accepted + 1), reject: assign('rejected', s => s.rejected + 1),
+      double: assign('rejected', s => s.rejected + 2), reset: assign('rejected', () => 0),
+      outAccepted: output(s => s.accepted), outRejected: output(s => s.rejected),
+      outTotal: output(s => s.accepted + s.rejected)
     }
   }
 ]

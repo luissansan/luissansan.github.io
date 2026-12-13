@@ -1,8 +1,8 @@
 # Circuito
 
-Web de minijuegos para TIC I de 1.º de Bachillerato. La raíz (`/`) es el panel del alumnado. El juego Diagramas de flujo está en `/diagramas-de-flujo/`. Sus 10 niveles recorren secuencias, simbología, trazas, decisiones encadenadas, bucles, acumuladores y centinelas. Los bloques y las conexiones se pueden manejar con ratón, pantalla táctil o teclado.
+Web de minijuegos para TIC I de 1.º de Bachillerato. La raíz (`/`) es el panel del alumnado. El juego Diagramas de flujo está en `/diagramas-de-flujo/`. Sus 15 niveles abarcan secuencias, simbología, trazas, decisiones, bucles, acumuladores y centinelas. En los niveles 11 a 15 se construyen diagramas desde un menú de bloques. En los tres últimos hay que identificar qué bloques sobran. Los bloques y las conexiones se pueden manejar con ratón, pantalla táctil o teclado.
 
-Cada reto desbloquea el siguiente y concede entre 1 y 3 estrellas. Las pistas y las comprobaciones fallidas reducen las estrellas del intento. Se conserva la mejor marca y cada estrella vale 100 puntos. El reto 1 concede 100, 200 o 300 puntos. Los diez retos usan la misma tasa, así que el máximo del tema sigue siendo 3.000 XP. Esos puntos son la XP: canjearlos no baja las estrellas ni el nivel.
+Cada reto desbloquea el siguiente y concede entre 1 y 3 estrellas. Las pistas y las comprobaciones fallidas reducen las estrellas del intento. Se conserva la mejor marca y cada estrella vale 100 puntos. El reto 1 concede 100, 200 o 300 puntos. Los quince retos usan la misma tasa y conceden seis insignias, hasta 45 estrellas y 4.500 XP. Esos puntos son la XP: canjearlos no baja las estrellas ni el nivel.
 
 Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](https://luissansan.github.io/). El proyecto **Juegos Aula TIC** presta el servicio de acceso y progreso con Firebase Authentication y Cloud Firestore. Usa el plan Spark y la base de datos de Madrid (`europe-southwest1`).
 
@@ -10,11 +10,11 @@ Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](h
 
 El panel solo aparece con una sesión autorizada. Antes de entrar se mantiene la pantalla de acceso: correo `@g.educaand.es` y contraseña (con el alta inicial en `passwordActivations/{uid}`) o **Entrar con Google**, comprobando `classMembers/{email}.enabled`. La interfaz no muestra el nombre ni el correo: el botón de la cabecera es **Mi sesión**.
 
-Arriba se ven las estrellas totales, la experiencia total y el nivel. Debajo, una tarjeta por tema. Hoy solo está Diagramas de flujo, con el progreso `x/10 retos · ★ n/30` y el enlace a `/diagramas-de-flujo/`. Quien abra esa ruta sin sesión ve otra vez la pantalla de acceso. La cabecera del juego tiene **Volver al panel**.
+Arriba se ven las estrellas totales, la experiencia total y el nivel. Debajo, una tarjeta por tema. Hoy solo está Diagramas de flujo, con el progreso `x/15 retos · ★ n/45` y el enlace a `/diagramas-de-flujo/`. Quien abra esa ruta sin sesión ve otra vez la pantalla de acceso. La cabecera del juego tiene **Volver al panel**.
 
-La XP y las estrellas del juego salen de `players/{uid}/gameProgress/*`. Las tareas reclamadas suman XP y estrellas encima, sin volver a escribir ese documento. El registro de temas está en `TOPICS`, dentro de `progress.js`. La escala de los diez retos está en `CHALLENGE_SCALE`: el reto 1 es `FIRST_CHALLENGE` y cada estrella vale `POINTS_PER_STAR` (100).
+La XP y las estrellas del juego salen de `players/{uid}/gameProgress/*`. Las tareas reclamadas suman XP y estrellas encima, sin volver a escribir ese documento. El registro de temas está en `TOPICS`, dentro de `progress.js`. La escala de los quince retos está en `CHALLENGE_SCALE`: el reto 1 es `FIRST_CHALLENGE` y cada estrella vale `POINTS_PER_STAR` (100). El máximo del tema es 4.500 XP.
 
-El nivel 1 corresponde a 0 XP y 0 estrellas. Para el nivel N hacen falta, a la vez, `(N − 1) × 500` XP y `(N − 1) × 5` estrellas. Si falta experiencia o faltan estrellas, el nivel no sube. La barra indica el avance hacia el siguiente nivel y el texto dice cuánta XP y cuántas estrellas faltan. Las dos constantes están al principio de `progress.js` (`LEVEL_XP_STEP` y `LEVEL_STAR_STEP`). Con los temas actuales el máximo jugable es el nivel 7 (3.000 XP y 30 estrellas); la misma fórmula sigue cuando un juego nuevo otorgue XP que no salga de las estrellas.
+El nivel 1 corresponde a 0 XP y 0 estrellas. Para el nivel N hacen falta, a la vez, `(N − 1) × 500` XP y `(N − 1) × 5` estrellas. La barra indica el avance hacia el siguiente nivel y el texto dice cuánta XP y cuántas estrellas faltan. Las dos constantes están al principio de `progress.js` (`LEVEL_XP_STEP` y `LEVEL_STAR_STEP`). Con el tema actual, el máximo del perfil es el nivel 10 (4.500 XP y 45 estrellas).
 
 ## Dar acceso al alumnado
 
@@ -39,6 +39,11 @@ El proveedor de Google está activo en **Authentication → Método de acceso** 
 - Cada alumno tiene acceso a su propio progreso. Los correos de `classMembers` se conservan en Firestore y cada cuenta solo puede consultar su propia autorización. No incluyas la lista ni credenciales privadas en el repositorio.
 - Las puntuaciones se calculan en el navegador y están pensadas para práctica formativa.
 
+### Revisión docente de los niveles 11 a 15
+
+- En Firestore, `circuitoPreviewUsers/{uid}` con `enabled: true` otorga acceso directo a los quince retos a esa cuenta autorizada de Google. Los intentos de revisión se pueden comprobar sin escribir puntuaciones en el perfil.
+- El alumnado juega del 1 al 10 mientras `gameSettings/circuito.constructionOpen` sea falso o falte el documento. Para abrir del 11 al 15, configura el campo booleano `constructionOpen` en verdadero. Los cinco retos se desbloquean siguiendo el orden normal. Las puntuaciones anteriores se conservan.
+
 ### Incorporar otro tema
 
 1. Publica el juego en una carpeta del mismo dominio, por ejemplo `/nuevo-tema/`, y reutiliza `cloud.js`, `gate.js` y `firebase-config.js`. Las rutas de la página son absolutas desde la raíz del dominio (`/styles.css`, `/nuevo-tema/app.js`) para que funcionen igual en GitHub Pages y en un servidor estático local.
@@ -49,12 +54,13 @@ El proveedor de Google está activo en **Authentication → Método de acceso** 
 
 ### Comprobar el nivel y la vista local
 
-`npm test` ejecuta la fórmula de nivel y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el ranking (nivel y después estrellas, sin tiempo) y el registro de tiempo en segundo plano. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
+`npm test` comprueba la fórmula del nivel, la conservación de las marcas anteriores, el máximo de 45 estrellas y 4.500 XP, y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el ranking (nivel y después estrellas, sin tiempo) y el registro de tiempo en segundo plano. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
 
 En `localhost` o `127.0.0.1` estas vistas no piden sesión. No se activan en GitHub Pages, no contienen alumnado real y no desactivan Firebase en el acceso normal.
 
 - `/?vista=panel`
-- `/diagramas-de-flujo/?vista=juego`
+- `/diagramas-de-flujo/?vista=juego` abre los quince retos con el progreso de ejemplo.
+- `/diagramas-de-flujo/?vista=docente` abre la revisión docente: los quince retos están disponibles y las pruebas no se guardan.
 - `/recompensas/?vista=tienda`
 - `/retos/?vista=retos`
 - `/perfil/?vista=perfil`

@@ -76,7 +76,7 @@ test('circuito suma estrellas seguidas y convierte cada una en 100 XP', () => {
   assert.equal(game.completed, 2)
   assert.equal(game.stars, 5)
   assert.equal(game.xp, 500)
-  assert.equal(formatTopicScore(game), '2/10 retos · ★ 5/30')
+  assert.equal(formatTopicScore(game), '2/15 retos · ★ 5/45')
 })
 
 test('la vista local del panel queda en nivel 3, a falta de 100 XP y 1 estrella', () => {
@@ -86,8 +86,19 @@ test('la vista local del panel queda en nivel 3, a falta de 100 XP y 1 estrella'
   assert.equal(summary.level.level, 3)
   assert.equal(summary.level.ratio, 0.8)
   assert.equal(formatLevelGap(summary.level), 'Faltan 100 XP y 1 ★ para el nivel 4')
-  assert.equal(formatTopicScore(summary.games[0]), '7/10 retos · ★ 14/30')
+  assert.equal(formatTopicScore(summary.games[0]), '7/15 retos · ★ 14/45')
   assert.equal(summary.games[0].href, '/diagramas-de-flujo/')
+})
+
+test('el panel conserva el progreso anterior y cuenta los cinco niveles de construcción', () => {
+  const firstTen = Object.fromEntries(Array.from({ length: 10 }, (_, index) => ['l' + (index + 1), 3]))
+  const previous = summarizeTopic(TOPICS[0], { levels: firstTen })
+  assert.equal(formatTopicScore(previous), '10/15 retos · ★ 30/45')
+  const allLevels = { ...firstTen, l11: 3, l12: 3, l13: 3, l14: 3, l15: 3, l16: 3 }
+  const complete = summarizeTopic(TOPICS[0], { levels: allLevels })
+  assert.equal(formatTopicScore(complete), '15/15 retos · ★ 45/45')
+  assert.equal(complete.xp, 4500)
+  assert.deepEqual(normalizeProgress({ ...firstTen, l12: 3 }), firstTen)
 })
 
 test('un tema futuro puede otorgar XP distinta de las estrellas', () => {

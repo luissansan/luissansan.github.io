@@ -113,6 +113,18 @@ export async function connect(config) {
     async writeLeaderboard(user, data) {
       await setDoc(doc(db, 'leaderboard', user.uid), data)
     },
+    async loadCircuitoAccess(user) {
+      const { signInProvider, claims } = await user.getIdTokenResult()
+      const verifiedGoogle = signInProvider === 'google.com' && claims.email_verified === true
+      const [settings, role] = await Promise.all([
+        getDocFromServer(doc(db, 'gameSettings', 'circuito')),
+        verifiedGoogle ? getDocFromServer(doc(db, 'circuitoPreviewUsers', user.uid)) : undefined
+      ])
+      return {
+        constructionOpen: settings.data()?.constructionOpen === true,
+        teacherPreview: role?.data()?.enabled === true
+      }
+    },
     saveBestLevel(user, gameId, key, stars) {
       const ref = gameDocument(user, gameId)
       return runTransaction(db, async transaction => {

@@ -5,10 +5,11 @@ import { levels } from './diagramas-de-flujo/levels.js'
 // Hay que cumplir las dos condiciones a la vez. Sube LEVEL_* para ajustar la curva.
 export const LEVEL_XP_STEP = 500
 export const LEVEL_STAR_STEP = 5
+export const CIRCUITO_CHALLENGES = 15
 
 // Cada estrella de Diagramas de flujo vale 100 pts. El reto 1 (l1) otorga
-// 100, 200 o 300 pts según saque 1, 2 o 3 estrellas. Los diez retos usan
-// la misma tasa, así que el total sigue siendo estrellas × 100 (máximo 3.000).
+// 100, 200 o 300 pts según saque 1, 2 o 3 estrellas. Los quince retos usan
+// la misma tasa, así que el total sigue siendo estrellas × 100 (máximo 4.500).
 export const POINTS_PER_STAR = 100
 
 // Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}. xpFrom:
@@ -18,10 +19,10 @@ export const TOPICS = [
   {
     id: 'circuito',
     title: 'Diagramas de flujo',
-    description: 'Ordena pasos, conecta decisiones y pon a prueba tus algoritmos en diez retos.',
+    description: 'Ordena pasos, toma decisiones y construye diagramas de flujo en quince retos.',
     href: '/diagramas-de-flujo/',
-    challenges: 10,
-    maxStars: 30,
+    challenges: CIRCUITO_CHALLENGES,
+    maxStars: CIRCUITO_CHALLENGES * 3,
     xpPerStar: POINTS_PER_STAR,
     xpFrom: 'stars'
   }
@@ -118,7 +119,7 @@ export function formatTopicScore(game) {
 }
 
 // Misma regla que el juego: solo cuentan marcas 1, 2 o 3 seguidas desde l1.
-export function normalizeProgress(progress = {}, challenges = 10) {
+export function normalizeProgress(progress = {}, challenges = CIRCUITO_CHALLENGES) {
   const source = progress && typeof progress === 'object' ? progress : {}
   const results = {}
   for (let level = 1; level <= challenges; level++) {

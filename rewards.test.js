@@ -38,16 +38,18 @@ test('el reto 1 otorga 100 pts por estrella y 300 como máximo', () => {
   assert.equal(pointsFromLevels({ l1: 1 }), 100)
 })
 
-test('la escala de los diez retos sigue siendo estrellas × 100', () => {
+test('la escala de los quince retos sigue siendo estrellas × 100', () => {
   const perfect = {}
-  for (let level = 1; level <= 10; level += 1) perfect['l' + level] = 3
-  assert.equal(pointsFromLevels(perfect), 3000)
+  for (let level = 1; level <= 15; level += 1) perfect['l' + level] = 3
+  assert.equal(pointsFromLevels(perfect), 4500)
   assert.equal(pointsFromLevels({ l1: 3, l2: 2, l4: 3 }), 500)
   const summary = aggregateTopics(TOPICS, { circuito: { levels: perfect } })
-  assert.equal(summary.xp, 3000)
-  assert.equal(summary.stars, 30)
+  assert.equal(summary.xp, 4500)
+  assert.equal(summary.stars, 45)
   assert.equal(summary.xp, pointsFromLevels(perfect))
-  assert.equal(summary.level.level, 7)
+  assert.equal(summary.level.level, 10)
+  assert.equal(summary.games[0].challenges, 15)
+  assert.equal(summary.games[0].maxStars, 45)
 })
 
 test('el saldo disponible resta lo gastado y no toca la XP', () => {

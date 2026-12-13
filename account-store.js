@@ -1,5 +1,5 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
-import { normalizeProgress, TOPICS, aggregateTopics } from './progress.js'
+import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 import { toPublicEntry } from './ranking.js'
@@ -199,7 +199,7 @@ export function createAccount({ preview = false, session = null, user = null } =
 export async function loadSummary(ctx) {
   if (ctx.preview) {
     const summary = aggregateTopics(TOPICS, LOCAL_PANEL_PROGRESS)
-    summary.levels = normalizeProgress(LOCAL_PANEL_PROGRESS.circuito.levels, 10)
+    summary.levels = normalizeProgress(LOCAL_PANEL_PROGRESS.circuito.levels, CIRCUITO_CHALLENGES)
     return summary
   }
   const entries = await Promise.all(TOPICS.map(async topic => {
@@ -207,7 +207,7 @@ export async function loadSummary(ctx) {
   }))
   const documents = Object.fromEntries(entries)
   const summary = aggregateTopics(TOPICS, documents)
-  summary.levels = normalizeProgress(documents.circuito?.levels ?? {}, 10)
+  summary.levels = normalizeProgress(documents.circuito?.levels ?? {}, CIRCUITO_CHALLENGES)
   return summary
 }
 

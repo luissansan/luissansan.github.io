@@ -21,7 +21,7 @@ export function simulate(level, edges, input) {
   return { status: 'loop', visited, output }
 }
 
-export function checkAnswer(level, answer) {
+export function checkAnswer(level, answer, placed = {}) {
   if (level.kind === 'order') {
     if (answer.length !== level.answer.length) return 'Todavía quedan bloques por colocar.'
     const index = level.answer.findIndex((id, i) => answer[i] !== id)
@@ -35,6 +35,15 @@ export function checkAnswer(level, answer) {
     return wrong === -1 ? '' : 'Revisa la respuesta ' + (wrong + 1) + '. ' + (level.kind === 'symbols' ? 'Piensa qué función cumple ese bloque.' : 'Sigue las flechas desde Inicio con los datos del caso.')
   }
   const ports = Object.keys(level.edges)
+  if (level.builder) {
+    const required = new Set(['start', ...Object.values(level.edges)])
+    if (Object.keys(placed).some(id => !required.has(id))) {
+      return 'Todavía hay bloques de sobra en el tablero. Devuélvelos al menú.'
+    }
+    if ([...required].some(id => !Object.hasOwn(placed, id))) {
+      return 'Faltan bloques necesarios en el tablero. Revisa el enunciado.'
+    }
+  }
   const missing = ports.find(port => !answer[port])
   if (missing) return 'Falta conectar ' + portName(level, missing) + '.'
   const wrong = ports.find(port => level.edges[port] !== answer[port])
