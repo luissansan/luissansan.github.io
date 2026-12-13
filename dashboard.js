@@ -1,11 +1,11 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js'
-import { openPage } from './boot.js'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=perfil-nombre'
+import { openPage } from './boot.js?v=perfil-nombre'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
-import { el, meter, portrait, titleName } from './present.js'
+import { el, meter } from './present.js'
 import { trackPresence } from './presence-client.js'
 import { formatCount, formatLevelGap, formatTopicScore } from './progress.js'
-import { ownsGuide, rewardById } from './rewards.js'
+import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
 
 const get = id => document.getElementById(id)
@@ -71,38 +71,28 @@ function topicCard(game) {
 }
 
 function paintAccount(model, account) {
-  const { view, wallet, profile, tasks, summary } = model
+  const { view, wallet, tasks, summary } = model
   const home = get('account-home')
   home.replaceChildren()
   if (account.notice) home.append(el('p', 'cloud-notice', account.notice))
 
   const economy = el('section', 'economy card-panel')
-  economy.append(el('p', 'economy-copy', 'Puntos para la tienda. Estrellas para el perfil. Gastar no baja la XP, las estrellas totales ni el nivel.'))
   const meters = el('div', 'meter-row')
   const points = meter('Puntos disponibles', formatCount(view.availablePoints), 'pts', 'xp')
   points.dataset.available = String(view.availablePoints)
-  const stars = meter('Estrellas del perfil', formatCount(view.availableStars), '★', 'stars')
+  const stars = meter('Estrellas disponibles', formatCount(view.availableStars), '★', 'stars')
   stars.dataset.availableStars = String(view.availableStars)
   meters.append(points, stars)
   economy.append(meters)
 
-  const identity = el('section', 'identity card-panel bg-' + profile.background)
-  identity.append(portrait(profile))
-  const copy = el('div', 'identity-copy')
-  copy.append(el('p', 'title-chip', titleName(wallet.equippedTitle)))
-  const vitrineTitle = el('h2', 'vitrine-title', 'Insignias desbloqueadas')
-  const vitrine = el('div', 'vitrine')
-  const badges = wallet.owned.filter(id => rewardById(id)?.kind === 'badge')
-  if (!badges.length) vitrine.append(el('p', 'muted-line', 'Todavía no has desbloqueado insignias.'))
-  for (const id of badges) vitrine.append(el('span', 'reward-chip', rewardById(id).title))
-  copy.append(vitrineTitle, vitrine)
   if (ownsGuide(wallet)) {
+    const actions = el('div', 'controls')
     const guide = el('button', 'btn outlined button secondary', 'Abrir Guía PRO')
     guide.type = 'button'
     guide.onclick = () => openGuide()
-    copy.append(guide)
+    actions.append(guide)
+    economy.append(actions)
   }
-  identity.append(copy)
 
   const hub = el('nav', 'hub')
   hub.setAttribute('aria-label', 'Secciones')
@@ -110,19 +100,9 @@ function paintAccount(model, account) {
   hub.append(
     hubLink('/recompensas/', 'Tienda de recompensas', formatCount(view.availablePoints) + ' pts disponibles'),
     hubLink('/retos/', 'Tareas y retos', ready + (ready === 1 ? ' lista para reclamar' : ' listas para reclamar')),
-    hubLink('/perfil/', 'Perfil', titleName(wallet.equippedTitle)),
-    hubLink('/ranking/', 'Ranking de la clase', 'Nivel y estrellas, sin datos personales')
+    hubLink('/ranking/', 'Ranking de la clase', 'Nombre visible, nivel y estrellas')
   )
-  home.append(economy, identity, hub)
-
-  const chip = get('equipped-title')
-  if (wallet.equippedTitle) {
-    chip.hidden = false
-    chip.textContent = titleName(wallet.equippedTitle)
-  } else {
-    chip.hidden = true
-    chip.textContent = ''
-  }
+  home.append(economy, hub)
 }
 
 function hubLink(href, title, detail) {

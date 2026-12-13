@@ -14,6 +14,7 @@ import {
   MAX_ACCUMULATED_SECONDS, MAX_SEGMENT_SECONDS, nextPresence
 } from './presence.js'
 import { PUBLIC_FIELDS, SAMPLE_CLASS, anonymousAlias, rankEntries, toPublicEntry } from './ranking.js'
+import { normalizeDisplayName } from './display-name.js'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, TITLE_IDS, UNIQUE_IDS, accountStanding, availablePoints,
   consumeConsumable, emptyWallet, equipTitle, ownsGuide, redeemReward, rewardById
@@ -294,6 +295,21 @@ test('el ranking ordena por nivel y luego por estrellas, sin usar el tiempo', ()
   const stripped = toPublicEntry({ email: 'a@g.educaand.es', accumulatedSeconds: 40, level: 2, stars: 3 }, 'uid-a')
   assert.equal(stripped.email, undefined)
   assert.equal(stripped.accumulatedSeconds, undefined)
+})
+
+test('el ranking admite nombres visibles y mantiene separados a los alumnos con el mismo nombre', () => {
+  assert.equal(normalizeDisplayName('  Mari\u0301a  José  '), 'María José')
+  assert.equal(normalizeDisplayName('Ana M.'), 'Ana M.')
+  for (const invalid of ['null@example.test', '<script>', 'Un nombre demasiado largo para mostrarlo en el ranking escolar']) {
+    assert.equal(normalizeDisplayName(invalid), '')
+  }
+  const entries = rankEntries([
+    { alias:'ALU-AAAA', displayName:'Ana M.', level:2, stars:4 },
+    { alias:'ALU-BBBB', displayName:'Ana M.', level:2, stars:3 },
+    { alias:'ALU-CCCC', displayName:'a@example.test', level:1, stars:2 }
+  ])
+  assert.deepEqual(entries.map(row => row.displayName || row.alias), ['Ana M.', 'Ana M.', 'ALU-CCCC'])
+  assert.equal(toPublicEntry(entries[0]).displayName, undefined)
 })
 
 test('el tiempo en segundo plano suma la salida, con tope, y no guarda datos personales', () => {

@@ -8,6 +8,24 @@ export function el(tag, className, text) {
   return node
 }
 
+export function installSessionMenu(get, preview = false) {
+  const trigger = get('profile')
+  const dialog = get('profile-dialog')
+  const logout = get('logout')
+  trigger.setAttribute('aria-haspopup', 'dialog')
+  trigger.setAttribute('aria-controls', dialog.id)
+  trigger.onclick = () => dialog.showModal()
+
+  const menu = el('div', 'controls')
+  menu.setAttribute('role', 'navigation')
+  menu.setAttribute('aria-label', 'Opciones de Mi sesión')
+  const profileLink = el('a', 'btn filled button', 'Mi perfil')
+  profileLink.href = preview ? '/perfil/?vista=perfil' : '/perfil/'
+  if (location.pathname.startsWith('/perfil/')) profileLink.setAttribute('aria-current', 'page')
+  logout.before(menu)
+  menu.append(profileLink, logout)
+}
+
 export function meter(label, value, unit, tone) {
   const article = el('article', 'meter ' + (tone || ''))
   article.append(el('span', 'meter-label', label))

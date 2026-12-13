@@ -186,6 +186,15 @@ service cloud.firestore {
         && intBetween(data.stars, 0, 500);
     }
 
+    function validDisplayName() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['displayName'])
+        && data.displayName is string
+        && data.displayName.size() <= 40
+        && (data.displayName == ''
+          || data.displayName.matches("^\\p{L}[\\p{L}\\p{M} .’'-]*[\\p{L}\\p{M}.]$"));
+    }
+
     match /classMembers/{email} {
       allow get: if (verifiedGoogleUser() || pinnedPasswordUser(resource.data))
         && request.auth.token.email == email;
@@ -263,6 +272,11 @@ service cloud.firestore {
     match /leaderboard/{uid} {
       allow get, list: if enrolled();
       allow create, update: if enrolled() && request.auth.uid == uid && validBoard();
+    }
+
+    match /leaderboardNames/{uid} {
+      allow get, list: if enrolled();
+      allow create, update: if enrolled() && request.auth.uid == uid && validDisplayName();
     }
   }
 }

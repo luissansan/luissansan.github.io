@@ -1,5 +1,6 @@
-import { connect } from './cloud.js?v=15-recompensas'
+import { connect } from './cloud.js?v=perfil-nombre'
 import { firebaseConfig } from './firebase-config.js'
+import { installSessionMenu } from './present.js?v=perfil-nombre'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
@@ -165,7 +166,7 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
     }
   }
 
-  get('profile').onclick = () => get('profile-dialog').showModal()
+  installSessionMenu(get)
   get('logout').onclick = logout
   return initializeAuth()
 }
