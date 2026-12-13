@@ -1,17 +1,17 @@
 // Aspecto del perfil. Se paga con estrellas disponibles.
 // Los títulos y las insignias no están aquí: son estatus por hitos y se canjean con puntos.
 
-import { avatarSvg } from './avatars.js'
+import { avatarImage } from './avatars.js'
 
 export const AVATARS = [
-  { id: 'cinta', title: 'Cinta', cost: 0, gender: 'f', label: 'Pelo largo y cinta verde' },
+  { id: 'cinta', title: 'Cinta verde', cost: 0, gender: 'f', label: 'Pelo largo y cinta verde' },
   { id: 'bigote', title: 'Bigote', cost: 0, gender: 'm', label: 'Pelo corto y bigote' },
   { id: 'gafas', title: 'Gafas rosas', cost: 4, gender: 'f', label: 'Moño y gafas rosas' },
-  { id: 'gorra', title: 'Gorra', cost: 4, gender: 'm', label: 'Gorra verde' },
-  { id: 'rizos', title: 'Rizos', cost: 6, gender: 'f', label: 'Rizos cobrizos y pendientes' },
-  { id: 'lentes', title: 'Lentes', cost: 6, gender: 'm', label: 'Lentes oscuras' },
-  { id: 'boina', title: 'Boina', cost: 8, gender: 'f', label: 'Melena rubia y boina' },
-  { id: 'barba', title: 'Barba', cost: 10, gender: 'm', label: 'Barba y gafas redondas' }
+  { id: 'gorra', title: 'Gorro gris', cost: 6, gender: 'm', label: 'Gorro gris' },
+  { id: 'rizos', title: 'Pelo azul y rosa', cost: 8, gender: 'f', label: 'Pelo azul y rosa con pendientes' },
+  { id: 'lentes', title: 'Gafas', cost: 4, gender: 'm', label: 'Gafas de montura oscura' },
+  { id: 'boina', title: 'Sombrero', cost: 6, gender: 'f', label: 'Melena pelirroja y sombrero' },
+  { id: 'barba', title: 'Barba', cost: 10, gender: 'm', label: 'Barba y pelo oscuro' }
 ]
 
 export const DEFAULT_AVATAR = 'cinta'
@@ -52,7 +52,7 @@ export function cosmeticById(id) {
 
 export function resolveAvatarId(id) {
   if (AVATARS.some(item => item.id === id)) return id
-  return LEGACY_AVATARS[id] || DEFAULT_AVATAR
+  return Object.hasOwn(LEGACY_AVATARS, id) ? LEGACY_AVATARS[id] : DEFAULT_AVATAR
 }
 
 export function emptyProfile() {
@@ -143,11 +143,8 @@ export function cosmeticReason(error) {
   }[error] ?? 'No se puede cambiar ahora.'
 }
 
-let avatarSeq = 0
-
 export function avatarMarkup(id) {
-  avatarSeq += 1
-  return avatarSvg(resolveAvatarId(id), avatarSeq)
+  return avatarImage(resolveAvatarId(id))
 }
 
 export function backgroundColor(id) {

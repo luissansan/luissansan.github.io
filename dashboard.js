@@ -2,7 +2,7 @@ import { composeAccount, loadSummary, publishStanding } from './account-store.js
 import { openPage } from './boot.js?v=perfil-nombre'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
-import { el, meter } from './present.js'
+import { el, meter, portrait } from './present.js'
 import { trackPresence } from './presence-client.js'
 import { formatCount, formatLevelGap, formatTopicScore } from './progress.js'
 import { ownsGuide } from './rewards.js'
@@ -118,6 +118,7 @@ function reveal(model, account) {
   get('gate').hidden = true
   get('dashboard').hidden = false
   get('profile').hidden = false
+  get('session-portrait').replaceChildren(portrait(model.profile, true))
   paint(model.view, model.summary.games)
   paintAccount(model, account)
 }

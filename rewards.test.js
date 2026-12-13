@@ -241,8 +241,8 @@ test('hay 8 avatares, cuatro de cada presentación, y los ids antiguos tienen re
   assert.equal(chosen.charged, 0)
   assert.equal(chosen.profile.avatar, 'bigote')
   assert.equal(chosen.profile.spentStars, 0)
-  const paid = buyCosmetic(fresh, 'gorra', 4)
-  assert.equal(paid.charged, 4)
+  const paid = buyCosmetic(fresh, 'gorra', 6)
+  assert.equal(paid.charged, 6)
   assert.equal(paid.profile.avatar, 'gorra')
   for (const legacy of ['nodo', 'terminal', 'rombo', 'bucle']) {
     const mapped = resolveAvatarId(legacy)
@@ -258,17 +258,14 @@ test('hay 8 avatares, cuatro de cada presentación, y los ids antiguos tienen re
     assert.equal(profile.owned.includes(legacy), true)
     assert.equal(profile.spentStars, 3)
     const markup = avatarMarkup(legacy)
-    assert.match(markup, /<svg/)
-    assert.match(markup, /clipPath/)
-    assert.match(markup, /<circle/)
+    assert.match(markup, /<img.*\.png/)
     const entry = toPublicEntry({ avatar: legacy, level: 2, stars: 4 }, 'uid-legacy')
     assert.equal(entry.avatar, mapped)
   }
-  const first = avatarMarkup('cinta')
-  const second = avatarMarkup('cinta')
-  const clip = markup => markup.match(/id="([^"]+)"/)[1]
-  assert.notEqual(clip(first), clip(second))
-  assert.match(first, new RegExp('url\\(#' + clip(first) + '\\)'))
+  for (const { id } of AVATARS) {
+    const file = id === 'gafas' ? 'gafas-rosas' : id
+    assert.ok(avatarMarkup(id).includes('/avatar-' + file + '.png'))
+  }
   for (const legacy of ['nodo', 'terminal', 'rombo', 'bucle']) {
     assert.equal(rules.includes("'" + legacy + "'"), true, legacy)
   }
