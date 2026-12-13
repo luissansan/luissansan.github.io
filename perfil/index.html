@@ -8,7 +8,8 @@
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
   <link rel="stylesheet" href="/styles.css?v=recompensas">
-  <script type="module" src="/perfil/app.js?v=recompensas"></script>
+  <link rel="stylesheet" href="/perfil/perfil.css?v=perfil-nombre">
+  <script type="module" src="/perfil/app.js?v=perfil-nombre"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -42,6 +43,23 @@
       <h2 id="profile-title">Tu sesión</h2>
       <p id="profile-detail"></p>
       <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
+    </div>
+  </dialog>
+  <dialog id="display-name-dialog" aria-labelledby="display-name-title">
+    <div class="dialog-body">
+      <h2 id="display-name-title">Editar nombre visible</h2>
+      <p>Tu clase verá este nombre en el ranking. Si lo dejas vacío, se mostrará tu alias del aula.</p>
+      <form id="display-name-form" novalidate>
+        <div class="input-field">
+          <input id="display-name" name="display-name" type="text" autocomplete="nickname" placeholder=" " autofocus>
+          <label for="display-name">Nombre visible</label>
+        </div>
+        <p id="display-name-status" class="shop-status" role="status"></p>
+        <div class="controls">
+          <button id="cancel-display-name" class="btn outlined button secondary" type="button">Cancelar</button>
+          <button id="save-display-name" class="btn filled button primary" type="submit">Guardar nombre</button>
+        </div>
+      </form>
     </div>
   </dialog>
   <noscript><p class="shell">Activa JavaScript para usar Circuito.</p></noscript>

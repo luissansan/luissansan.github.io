@@ -1,11 +1,13 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js'
-import { openPage } from '../boot.js'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=perfil-nombre'
+import { openPage } from '../boot.js?v=perfil-nombre'
 import {
   AVATARS, BACKGROUNDS, FRAMES, buyCosmetic, cosmeticReason
 } from '../cosmetics.js'
-import { el, meter, pageHero, portrait, titleName } from '../present.js'
+import { MAX_DISPLAY_NAME, normalizeDisplayName } from '../display-name.js'
+import { el, meter, portrait, titleName } from '../present.js'
 import { trackPresence } from '../presence-client.js'
 import { formatCount } from '../progress.js'
+import { anonymousAlias } from '../ranking.js?v=perfil-nombre'
 import { REWARDS, equipTitle, reasonText, redeemReward } from '../rewards.js'
 
 const get = id => document.getElementById(id)
@@ -15,11 +17,23 @@ openPage({
   get,
   conceal() { get('content').hidden = true },
   async run(ctx) {
-    const summary = await loadSummary(ctx)
+    const [summary, loadedName] = await Promise.all([
+      loadSummary(ctx), ctx.account.loadDisplayName().catch(() => null)
+    ])
+    if (ctx.isCurrent?.() === false) return
     let model = composeAccount(summary, ctx.stored.tasks, ctx.stored.wallet, ctx.stored.profile)
+    let displayName = loadedName ?? ''
     let busy = false
-    let status = ''
+    let status = loadedName === null ? 'No se pudo cargar el nombre del ranking.' : ''
     const content = get('content')
+    const alias = anonymousAlias(ctx.account.uid)
+    const nameDialog = get('display-name-dialog')
+    const nameForm = get('display-name-form')
+    const nameField = get('display-name')
+    const nameStatus = get('display-name-status')
+    const saveNameButton = get('save-display-name')
+    const cancelNameButton = get('cancel-display-name')
+    nameField.maxLength = MAX_DISPLAY_NAME
 
     function situation() {
       return {
@@ -30,49 +44,83 @@ openPage({
       }
     }
 
-    function paint() {
+    function profileHeader() {
       const view = model.view
       const profile = model.profile
-      content.replaceChildren(pageHero(
-        'PERFIL',
-        'Tu aspecto',
-        'Las estrellas cambian avatar, marco y fondo. Los títulos y las insignias son estatus por hitos.'
-      ))
-      if (ctx.account.notice) content.append(el('p', 'cloud-notice', ctx.account.notice))
-      const card = el('section', 'identity card-panel bg-' + profile.background)
-      card.append(portrait(profile))
-      const copy = el('div', 'identity-copy')
-      copy.append(el('p', 'title-chip', titleName(model.wallet.equippedTitle)))
-      copy.append(el('p', 'muted-line', 'Sin nombre ni correo. En el ranking apareces con una etiqueta anónima.'))
-      card.append(copy)
-      content.append(card)
-      const balance = el('section', 'balance card-panel')
+      const card = el('section', 'profile-summary card-panel bg-' + profile.background)
+      card.setAttribute('aria-labelledby', 'profile-name')
+      const cover = el('div', 'profile-cover')
+      cover.setAttribute('aria-hidden', 'true')
+
+      const header = el('div', 'profile-header')
+      const identity = el('div', 'profile-name-group')
+      const name = el('h1', '', displayName || alias)
+      name.id = 'profile-name'
+      identity.append(name)
+      if (displayName) identity.append(el('p', 'profile-alias', alias))
+      if (model.wallet.equippedTitle) identity.append(el('p', 'title-chip', titleName(model.wallet.equippedTitle)))
+      const edit = el('button', 'btn filled button primary', 'Editar nombre')
+      edit.type = 'button'
+      edit.id = 'edit-display-name'
+      edit.setAttribute('aria-haspopup', 'dialog')
+      edit.setAttribute('aria-controls', nameDialog.id)
+      edit.onclick = () => {
+        nameField.value = displayName
+        nameField.removeAttribute('aria-invalid')
+        nameStatus.textContent = ''
+        nameDialog.showModal()
+      }
+      header.append(portrait(profile), identity, edit)
+
+      const balance = el('div', 'profile-stats')
       balance.dataset.level = String(view.level.level)
       balance.dataset.stars = String(view.stars)
       balance.dataset.availableStars = String(view.availableStars)
-      const meters = el('div', 'meter-row')
-      meters.append(meter('Estrellas disponibles', formatCount(view.availableStars), '★', 'stars'))
-      meters.append(meter('Estrellas totales', formatCount(view.stars), '★', 'level'))
-      meters.append(meter('Nivel', String(view.level.level), '', 'xp'))
-      balance.append(el('p', 'economy-copy', 'Gastar estrellas no baja las estrellas totales ni el nivel. Los puntos de la tienda son otra moneda.'))
-      balance.append(meters)
+      balance.append(
+        meter('Nivel', String(view.level.level), '', 'level'),
+        meter('Retos superados', formatCount(model.summary.games[0]?.completed ?? 0), '', 'xp'),
+        meter('Estrellas totales', formatCount(view.stars), '★', 'stars')
+      )
+      card.append(cover, header, balance)
+      return card
+    }
+
+    function paint() {
+      const profile = model.profile
+      content.replaceChildren(profileHeader())
+      if (ctx.account.notice) content.append(el('p', 'cloud-notice', ctx.account.notice))
       if (status) {
         const live = el('p', 'shop-status', status)
         live.setAttribute('role', 'status')
-        balance.append(live)
+        content.append(live)
       }
-      content.append(balance)
-      content.append(lookSection('Avatar', AVATARS, profile.avatar))
-      content.append(lookSection('Marco', FRAMES, profile.frame))
-      content.append(lookSection('Color de fondo', BACKGROUNDS, profile.background))
-      content.append(statusSection())
+      const sections = el('div', 'profile-sections')
+      sections.setAttribute('role', 'navigation')
+      sections.setAttribute('aria-label', 'Secciones de tu perfil')
+      const appearanceLink = el('a', 'btn-flat', 'Aspecto')
+      appearanceLink.href = '#aspecto'
+      const achievementsLink = el('a', 'btn-flat', 'Títulos e insignias')
+      achievementsLink.href = '#logros'
+      sections.append(appearanceLink, achievementsLink)
+      const appearance = el('div', 'profile-appearance')
+      appearance.id = 'aspecto'
+      appearance.append(
+        el('h2', '', 'Aspecto'),
+        el('p', 'profile-wallet', formatCount(model.view.availableStars) + ' ★ disponibles para personalizar tu perfil'),
+        lookSection('Avatar', AVATARS, profile.avatar),
+        lookSection('Marco', FRAMES, profile.frame),
+        lookSection('Fondo', BACKGROUNDS, profile.background)
+      )
+      const achievements = statusSection()
+      achievements.id = 'logros'
+      content.append(sections, appearance, achievements)
       content.hidden = false
       get('gate').hidden = true
     }
 
     function lookSection(title, items, selected) {
       const section = el('section', 'shop-group')
-      section.append(el('h2', '', title))
+      section.append(el('h3', '', title))
       const grid = el('div', 'look-grid')
       for (const item of items) {
         const owned = model.profile.owned.includes(item.id)
@@ -101,9 +149,8 @@ openPage({
     }
 
     function statusSection() {
-      const section = el('section', 'shop-group')
-      section.append(el('h2', '', 'Estatus por hitos'))
-      section.append(el('p', 'muted-line', 'Los títulos y las insignias se canjean con puntos en la tienda cuando alcanzas el hito. Aquí no se pagan con estrellas.'))
+      const section = el('section', 'shop-group profile-achievements')
+      section.append(el('h2', '', 'Títulos e insignias'))
       const grid = el('div', 'shop-grid')
       for (const reward of REWARDS.filter(item => item.kind === 'title' || item.kind === 'badge')) {
         grid.append(statusCard(reward))
@@ -136,6 +183,39 @@ openPage({
         article.append(button)
       }
       return article
+    }
+
+    cancelNameButton.onclick = () => nameDialog.close()
+    nameDialog.oncancel = event => {
+      if (saveNameButton.disabled) event.preventDefault()
+    }
+    nameForm.onsubmit = async event => {
+      event.preventDefault()
+      if (saveNameButton.disabled) return
+      const normalized = normalizeDisplayName(nameField.value)
+      if (nameField.value.trim() && !normalized) {
+        nameField.setAttribute('aria-invalid', 'true')
+        nameStatus.textContent = 'Escribe un nombre de 2 a 40 caracteres. Puedes usar letras, espacios, guiones y puntos.'
+        nameField.focus()
+        return
+      }
+      nameField.removeAttribute('aria-invalid')
+      nameStatus.textContent = 'Guardando…'
+      saveNameButton.disabled = true
+      cancelNameButton.disabled = true
+      try {
+        displayName = await ctx.account.saveDisplayName(normalized)
+        nameDialog.close()
+        if (ctx.isCurrent?.() === false) return
+        status = displayName ? 'Nombre actualizado en el ranking.' : 'El ranking volverá a mostrar tu alias del aula.'
+        paint()
+        get('edit-display-name').focus()
+      } catch {
+        nameStatus.textContent = 'No se pudo guardar el nombre. Vuelve a intentarlo.'
+      } finally {
+        saveNameButton.disabled = false
+        cancelNameButton.disabled = false
+      }
     }
 
     content.addEventListener('click', async event => {
