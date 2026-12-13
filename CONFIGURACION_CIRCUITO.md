@@ -2,7 +2,7 @@
 
 Web de minijuegos para TIC I de 1.º de Bachillerato. La raíz (`/`) es el panel del alumnado. El juego Diagramas de flujo está en `/diagramas-de-flujo/`. Sus 10 niveles recorren secuencias, simbología, trazas, decisiones encadenadas, bucles, acumuladores y centinelas. Los bloques y las conexiones se pueden manejar con ratón, pantalla táctil o teclado.
 
-Cada reto desbloquea el siguiente y concede entre 1 y 3 estrellas. Las pistas y las comprobaciones fallidas reducen las estrellas del intento. Se conserva la mejor marca y cada estrella vale 100 XP. Los 10 retos conceden cinco insignias y permiten conseguir hasta 3.000 XP.
+Cada reto desbloquea el siguiente y concede entre 1 y 3 estrellas. Las pistas y las comprobaciones fallidas reducen las estrellas del intento. Se conserva la mejor marca y cada estrella vale 100 puntos. El reto 1 concede 100, 200 o 300 puntos. Los diez retos usan la misma tasa, así que el máximo del tema sigue siendo 3.000 XP. Esos puntos son la XP: canjearlos no baja las estrellas ni el nivel.
 
 Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](https://luissansan.github.io/). El proyecto **Juegos Aula TIC** presta el servicio de acceso y progreso con Firebase Authentication y Cloud Firestore. Usa el plan Spark y la base de datos de Madrid (`europe-southwest1`).
 
@@ -12,7 +12,7 @@ El panel solo aparece con una sesión autorizada. Antes de entrar se mantiene la
 
 Arriba se ven las estrellas totales, la experiencia total y el nivel. Debajo, una tarjeta por tema. Hoy solo está Diagramas de flujo, con el progreso `x/10 retos · ★ n/30` y el enlace a `/diagramas-de-flujo/`. Quien abra esa ruta sin sesión ve otra vez la pantalla de acceso. La cabecera del juego tiene **Volver al panel**.
 
-Los totales se calculan en el navegador a partir de `players/{uid}/gameProgress/*`. No hace falta una colección nueva. El registro de temas está en `TOPICS`, dentro de `progress.js`.
+La XP y las estrellas del juego salen de `players/{uid}/gameProgress/*`. Las tareas reclamadas suman XP y estrellas encima, sin volver a escribir ese documento. El registro de temas está en `TOPICS`, dentro de `progress.js`. La escala de los diez retos está en `CHALLENGE_SCALE`: el reto 1 es `FIRST_CHALLENGE` y cada estrella vale `POINTS_PER_STAR` (100).
 
 El nivel 1 corresponde a 0 XP y 0 estrellas. Para el nivel N hacen falta, a la vez, `(N − 1) × 500` XP y `(N − 1) × 5` estrellas. Si falta experiencia o faltan estrellas, el nivel no sube. La barra indica el avance hacia el siguiente nivel y el texto dice cuánta XP y cuántas estrellas faltan. Las dos constantes están al principio de `progress.js` (`LEVEL_XP_STEP` y `LEVEL_STAR_STEP`). Con los temas actuales el máximo jugable es el nivel 7 (3.000 XP y 30 estrellas); la misma fórmula sigue cuando un juego nuevo otorgue XP que no salga de las estrellas.
 
@@ -44,17 +44,90 @@ El proveedor de Google está activo en **Authentication → Método de acceso** 
 1. Publica el juego en una carpeta del mismo dominio, por ejemplo `/nuevo-tema/`, y reutiliza `cloud.js`, `gate.js` y `firebase-config.js`. Las rutas de la página son absolutas desde la raíz del dominio (`/styles.css`, `/nuevo-tema/app.js`) para que funcionen igual en GitHub Pages y en un servidor estático local.
 2. Añade una entrada a `TOPICS` en `progress.js`: identificador del documento, título, descripción, ruta, número de retos, estrellas máximas y de dónde sale la XP.
 3. Si cada estrella vale una cantidad fija de XP, usa `xpFrom: 'stars'` y `xpPerStar`. Si el juego guarda la experiencia aparte, usa `xpFrom: 'field'` y un número `xp` en el documento. Diagramas de flujo sigue el primer caso: el documento solo tiene `levels` y 1 estrella = 100 XP.
-4. Cada juego usa su documento `players/{uid}/gameProgress/{juego}`. Añade en `firestore.rules` una regla específica y valida los campos que necesita. La de `circuito` sirve de ejemplo para estrellas y mejor marca. No hace falta otra colección: el panel lee los documentos que ya puede leer esa cuenta.
+4. Cada juego usa su documento `players/{uid}/gameProgress/{juego}`. Añade en `firestore.rules` una regla específica y valida los campos que necesita. La de `circuito` sirve de ejemplo para estrellas y mejor marca. El panel suma esos documentos. Las recompensas, las tareas, el perfil y el ranking usan los documentos descritos más abajo.
 5. La autorización de `classMembers` vale para toda la web. El alta del alumnado no cambia.
 
 ### Comprobar el nivel y la vista local
 
-`npm test` ejecuta la fórmula de nivel: cero, el paso exacto de 5 estrellas y 500 XP, XP alta con estrellas insuficientes, estrellas altas con XP insuficiente, y el máximo de 30 estrellas y 3.000 XP.
+`npm test` ejecuta la fórmula de nivel y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el ranking (nivel y después estrellas, sin tiempo) y el registro de tiempo en segundo plano. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
 
-En `localhost` o `127.0.0.1`, `/?vista=panel` muestra el panel con un progreso de ejemplo y `/diagramas-de-flujo/?vista=juego` abre el juego sin pedir sesión. Esas vistas no se activan en GitHub Pages, no contienen alumnado real y no desactivan Firebase en el acceso normal.
+En `localhost` o `127.0.0.1` estas vistas no piden sesión. No se activan en GitHub Pages, no contienen alumnado real y no desactivan Firebase en el acceso normal.
+
+- `/?vista=panel`
+- `/diagramas-de-flujo/?vista=juego`
+- `/recompensas/?vista=tienda`
+- `/retos/?vista=retos`
+- `/perfil/?vista=perfil`
+- `/ranking/?vista=ranking`
+
+El panel de ejemplo y el juego de ejemplo no usan el mismo progreso guardado. El saldo de la tienda sigue los puntos del panel.
 
 ### Prueba antes de compartir el enlace
 
 1. Entra con una cuenta autorizada desde el panel, abre Diagramas de flujo sin volver a identificarte, completa un reto y cierra sesión. Abre otra sesión en un dispositivo o navegador diferente y comprueba que aparece el siguiente nivel y que el panel refleja las estrellas.
 2. Entra con una cuenta de prueba fuera de `classMembers` y verifica que se muestra «Cuenta sin acceso al aula».
-3. En los ordenadores compartidos, usa **Mi sesión → Cerrar sesión** al terminar.
+3. En los ordenadores compartidos, usa **Mi sesión → Cerrar sesión** antes de cerrar el navegador. El ranking lo recuerda en la propia página.
+
+## Dos saldos
+
+Hay dos monedas y ninguna resta al nivel.
+
+- **Puntos.** Son la XP ganada: estrellas del juego × 100, más la XP de las tareas. `puntos disponibles = XP total − puntos gastados`. Sirven para la tienda: títulos, insignias, comodín, escudo, Guía PRO y el +0,5.
+- **Estrellas del perfil.** `estrellas disponibles = estrellas ganadas − estrellas gastadas`. Sirven para el avatar, el marco y el color de fondo. Las estrellas totales del panel no bajan.
+
+El panel muestra las dos cifras, el título equipado y las insignias desbloqueadas. Desde ahí se entra en la tienda, las tareas, el perfil y el ranking. La cabecera sigue diciendo **Mi sesión**. No se muestra el nombre ni el correo.
+
+## Tienda (`/recompensas/`)
+
+El catálogo está en `REWARDS`, dentro de `rewards.js`. Cada ficha tiene `id`, `kind`, `title`, `detail`, `cost` y, si hace falta, `minLevel`, `minChallenges` o `minStars`. Una recompensa `unique: true` solo se canjea una vez. Un consumible suma hasta `maxStack`.
+
+Para añadir otra, copia una ficha del mismo `kind` y añade su `id` a la lista permitida de `firestore.rules` (`validRewardState` o la lista que corresponda). Sin ese paso, la cuenta no podrá guardarla cuando las reglas estén publicadas.
+
+Los títulos se equipan en la tienda o en el perfil. Las insignias se coleccionan. No hay animación al canjear.
+
+### Ventajas en Diagramas de flujo
+
+- **Comodín de pista.** Muestra la pista del reto y no marca el intento como «con pista», así que no resta esa estrella. El botón **Pista** sigue restándola.
+- **Escudo antifallo.** El primer fallo de **Comprobar** en ese intento no suma a los fallos. El siguiente fallo ya cuenta.
+- **Guía PRO.** Abre un esquema de cuatro patrones de TIC I: contador, acumulador, validación de entrada y bucle con centinela. Se abre desde la tienda, el panel y el juego.
+
+### +0,5 en nota por esfuerzo
+
+El canje cuesta 2.000 puntos disponibles, pide nivel 4 o más y 6 retos completados, y solo cabe **uno por evaluación**. El periodo activo es `EVALUATION_PERIOD` en `rewards.js` (`id: '2026-1'`, etiqueta «1.ª evaluación»). Para la siguiente evaluación cambia ese `id` por otro de la forma `2026-2` o `2027-1`. El anterior se conserva.
+
+El documento queda en `players/{uid}/gradeClaims/{evaluación}` con `evaluation`, `cost` (2000), `redeemedAt` y `status: 'pendiente'`. El alumnado no puede modificarlo. La revisión es manual en la consola de Firebase: el documento no lleva correo ni nombre, y Circuito no toca ningún cuaderno de notas. La tienda muestra el comprobante.
+
+## Tareas y retos (`/retos/`)
+
+La lista está en `TASKS`, dentro de `tasks.js`.
+
+- `kind: 'linked'` se reclama cuando el progreso de Diagramas de flujo ya cumple `ready`. No se marca a mano.
+- `kind: 'manual'` la marca el alumno una vez, cuando de verdad la ha hecho.
+
+Cada id entra en `claimed` de `players/{uid}/tasks/state` y no se puede repetir. La XP y las estrellas se recalculan desde esa lista. Un id nuevo también hay que permitirlo en `validTaskState` de `firestore.rules`.
+
+## Perfil (`/perfil/`)
+
+`cosmetics.js` define avatares SVG, marcos y colores de fondo de la paleta oscura (`#090a10`, `#111827`, `#0c1323`, `#36182b`). Lo gratuito ya está incluido. Comprar dos veces no vuelve a cobrar, y volver a un aspecto ya comprado no devuelve estrellas. El estado vive en `players/{uid}/profile/state` (`spentStars`, `owned`, `avatar`, `frame`, `background`).
+
+Los títulos y las insignias se muestran ahí como estatus del hito. No se pagan con estrellas.
+
+## Ranking (`/ranking/`)
+
+La clase se ordena por nivel descendente y, a igual nivel, por estrellas totales descendentes. El tiempo no entra. Cada fila muestra avatar, marco, título si hay uno, la etiqueta `ALU-XXXX`, el nivel y las estrellas totales. La etiqueta sale del uid y no es un nombre. El documento público es `leaderboard/{uid}` y solo admite `alias`, `avatar`, `frame`, `background`, `title`, `level` y `stars`.
+
+Cualquier alumno con `classMembers/{email}.enabled == true` puede leer el ranking. Solo puede escribir su propia fila. Arriba se recuerda cerrar la sesión antes de cerrar el navegador.
+
+## Tiempo de uso
+
+`presence.js` suma segundos en segundo plano: al entrar, al salir, al ocultar la pestaña y en `pagehide` / `beforeunload`. El documento es `players/{uid}/presence/state` (`accumulatedSeconds`, `lastMark`, `markAt`). Cada escritura puede sumar como mucho 12 horas y el total tiene un tope de diez años. No se muestra en ninguna pantalla y no se usa en el ranking.
+
+## Publicar las reglas
+
+1. Abre la consola de Firebase del proyecto **Juegos Aula TIC**.
+2. Entra en **Firestore → Reglas**.
+3. Sustituye el contenido por el de `firestore.rules` y pulsa **Publicar**.
+
+Hasta ese momento la web sigue abriendo. El progreso de Diagramas de flujo usa las reglas que ya estaban. Las recompensas, las tareas, el perfil, el ranking y el tiempo, si las reglas nuevas aún no están publicadas, se guardan en el navegador y la página lo avisa. Cuando se publican, la próxima visita copia ese respaldo a la cuenta si la cuenta todavía está vacía.
+
+Las reglas de `gameProgress/circuito` no cambian: el documento sigue teniendo solo `levels` y la mejor marca no baja.

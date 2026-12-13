@@ -1,0 +1,236 @@
+import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
+import { normalizeProgress, TOPICS, aggregateTopics } from './progress.js'
+import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
+import { LOCAL_PANEL_PROGRESS } from './preview.js'
+import { toPublicEntry } from './ranking.js'
+import { accountStanding, emptyWallet, normalizeWallet, walletForCloud } from './rewards.js'
+import { emptyTasks, normalizeTasks, taskBonus } from './tasks.js'
+
+export const LOCAL_NOTICE = 'Las reglas nuevas de Firestore todavía no están publicadas. Recompensas, tareas y perfil se guardan en este navegador hasta que se publiquen.'
+export const PREVIEW_NOTICE = 'Vista de ejemplo. No hay sesión real ni datos de alumnado.'
+
+const STORAGE_PREFIX = 'circuito-cuenta-v1'
+
+function storageKey(preview, uid) {
+  return preview ? STORAGE_PREFIX : STORAGE_PREFIX + ':' + uid
+}
+
+function readLocal(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null')
+  } catch {
+    return null
+  }
+}
+
+function writeLocal(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // El navegador puede impedir guardar. La pantalla sigue usable.
+  }
+}
+
+function denied(error) {
+  return error?.code === 'permission-denied'
+}
+
+function bundle(wallet, tasks, profile, presence) {
+  return {
+    wallet: normalizeWallet(wallet),
+    tasks: normalizeTasks(tasks),
+    profile: normalizeProfile(profile),
+    presence: normalizePresence(presence)
+  }
+}
+
+export function createAccount({ preview = false, session = null, user = null } = {}) {
+  const uid = preview ? 'preview' : user?.uid || ''
+  const key = storageKey(preview, uid)
+  let degraded = preview
+  let notice = preview ? PREVIEW_NOTICE : ''
+  let state = bundle(emptyWallet(), emptyTasks(), emptyProfile(), emptyPresence())
+
+  function remember(next) {
+    state = next
+    writeLocal(key, next)
+    return state
+  }
+
+  function localState() {
+    const saved = readLocal(key) || {}
+    return bundle(saved.wallet, saved.tasks, saved.profile, saved.presence)
+  }
+
+  function degrade(next = state) {
+    degraded = true
+    notice = LOCAL_NOTICE
+    return remember(next)
+  }
+
+  async function load() {
+    if (preview || !session || !user) {
+      notice = preview ? PREVIEW_NOTICE : notice
+      return remember(localState())
+    }
+    try {
+      const rewardDoc = await session.readPlayerDoc(user, ['rewards', 'state'])
+      if (!rewardDoc) await session.ensurePlayerDoc(user, ['rewards', 'state'], walletForCloud(emptyWallet()))
+      const taskDoc = await session.readPlayerDoc(user, ['tasks', 'state'])
+      if (!taskDoc) await session.ensurePlayerDoc(user, ['tasks', 'state'], emptyTasks())
+      const profileDoc = await session.readPlayerDoc(user, ['profile', 'state'])
+      if (!profileDoc) await session.ensurePlayerDoc(user, ['profile', 'state'], profileForCloud(emptyProfile()))
+      const presenceDoc = await session.readPlayerDoc(user, ['presence', 'state'])
+      if (!presenceDoc) {
+        await session.ensurePlayerDoc(user, ['presence', 'state'], {
+          accumulatedSeconds: 0,
+          lastMark: 'enter',
+          markAt: 'SERVER'
+        })
+      }
+      const [rewards, tasks, profile, presence, claims] = await Promise.all([
+        session.readPlayerDoc(user, ['rewards', 'state']),
+        session.readPlayerDoc(user, ['tasks', 'state']),
+        session.readPlayerDoc(user, ['profile', 'state']),
+        session.readPlayerDoc(user, ['presence', 'state']),
+        session.readGradeClaims(user)
+      ])
+      const cloud = bundle({ ...rewards, claims }, tasks, profile, presence)
+      const local = localState()
+      const cloudEmpty = cloud.wallet.spentPoints === 0 && cloud.wallet.owned.length === 0
+        && cloud.wallet.claims.length === 0 && cloud.tasks.claimed.length === 0
+        && cloud.profile.spentStars === 0
+      const localBusy = local.wallet.spentPoints > 0 || local.wallet.owned.length > 0
+        || local.wallet.claims.length > 0 || local.tasks.claimed.length > 0
+        || local.profile.spentStars > 0
+      if (cloudEmpty && localBusy) {
+        await writeCloud(local)
+        degraded = false
+        notice = ''
+        return remember(local)
+      }
+      const gap = local.presence.accumulatedSeconds - cloud.presence.accumulatedSeconds
+      if (gap > 0) {
+        cloud.presence = normalizePresence({
+          accumulatedSeconds: cloud.presence.accumulatedSeconds + Math.min(gap, MAX_SEGMENT_SECONDS),
+          lastMark: 'exit'
+        })
+        await session.writePresence(user, cloud.presence)
+      }
+      degraded = false
+      notice = ''
+      return remember(cloud)
+    } catch (error) {
+      if (!denied(error)) notice = LOCAL_NOTICE
+      return degrade(localState())
+    }
+  }
+
+  async function writeCloud(next) {
+    await session.writePlayerDoc(user, ['rewards', 'state'], walletForCloud(next.wallet))
+    await session.writePlayerDoc(user, ['tasks', 'state'], next.tasks)
+    await session.writePlayerDoc(user, ['profile', 'state'], profileForCloud(next.profile))
+    for (const claim of next.wallet.claims) await session.createGradeClaim(user, claim)
+  }
+
+  async function savePart(part, value) {
+    const next = {
+      ...state,
+      wallet: part === 'wallet' ? normalizeWallet(value) : state.wallet,
+      tasks: part === 'tasks' ? normalizeTasks(value) : state.tasks,
+      profile: part === 'profile' ? normalizeProfile(value) : state.profile,
+      presence: part === 'presence' ? normalizePresence(value) : state.presence
+    }
+    remember(next)
+    if (preview || degraded || !session || !user) return state
+    try {
+      if (part === 'presence') await session.writePresence(user, state.presence)
+      else await writeCloud(state)
+    } catch (error) {
+      if (denied(error)) degrade(state)
+      else {
+        degraded = true
+        notice = LOCAL_NOTICE
+      }
+    }
+    return state
+  }
+
+  return {
+    get degraded() { return degraded },
+    get notice() { return notice },
+    get uid() { return uid },
+    load,
+    saveWallet: value => savePart('wallet', value),
+    saveTasks: value => savePart('tasks', value),
+    saveProfile: value => savePart('profile', value),
+    savePresence: value => savePart('presence', value),
+    async publishRank(entry) {
+      if (preview || !session || !user) return
+      try {
+        await session.writeLeaderboard(user, toPublicEntry(entry, uid))
+      } catch (error) {
+        if (denied(error)) {
+          degraded = true
+          notice = LOCAL_NOTICE
+        }
+      }
+    },
+    async loadRank() {
+      if (preview || !session) return []
+      try {
+        const rows = await session.readLeaderboard()
+        return rows.map(row => {
+          const entry = toPublicEntry(row.data, row.id)
+          if (row.id === uid) entry.yours = true
+          return entry
+        })
+      } catch (error) {
+        if (denied(error)) {
+          degraded = true
+          notice = LOCAL_NOTICE
+        }
+        return []
+      }
+    }
+  }
+}
+
+export async function loadSummary(ctx) {
+  if (ctx.preview) {
+    const summary = aggregateTopics(TOPICS, LOCAL_PANEL_PROGRESS)
+    summary.levels = normalizeProgress(LOCAL_PANEL_PROGRESS.circuito.levels, 10)
+    return summary
+  }
+  const entries = await Promise.all(TOPICS.map(async topic => {
+    return [topic.id, await ctx.session.loadGame(ctx.user, topic.id)]
+  }))
+  const documents = Object.fromEntries(entries)
+  const summary = aggregateTopics(TOPICS, documents)
+  summary.levels = normalizeProgress(documents.circuito?.levels ?? {}, 10)
+  return summary
+}
+
+export function composeAccount(summary, tasks, wallet, profile) {
+  const bonus = taskBonus(tasks)
+  const view = accountStanding({
+    gameXp: summary.xp,
+    gameStars: summary.stars,
+    taskXp: bonus.xp,
+    taskStars: bonus.stars,
+    spentPoints: wallet.spentPoints,
+    spentStars: profile.spentStars
+  })
+  return { summary, bonus, view, wallet, profile, tasks }
+}
+
+export async function publishStanding(ctx, model) {
+  await ctx.account.publishRank({
+    avatar: model.profile.avatar,
+    frame: model.profile.frame,
+    background: model.profile.background,
+    title: model.wallet.equippedTitle,
+    level: model.view.level.level,
+    stars: model.view.stars
+  })
+}

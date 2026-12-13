@@ -1,8 +1,8 @@
-import { connect } from './cloud.js?v=panel'
+import { connect } from './cloud.js?v=recompensas'
 import { firebaseConfig } from './firebase-config.js'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
-export function startSession({ get, conceal, onUser, onAuthorized }) {
+export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
   let session
   let account = null
   let authVersion = 0
@@ -154,6 +154,10 @@ export function startSession({ get, conceal, onUser, onAuthorized }) {
   async function logout() {
     get('profile-dialog').close()
     try {
+      await Promise.race([
+        Promise.resolve(onLogout?.()),
+        new Promise(resolve => setTimeout(resolve, 1200))
+      ])
       await session.signOut()
     } catch {
       get('profile-detail').textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
