@@ -482,22 +482,25 @@ dialog::backdrop { background: #080a14d6; }
 .identity { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 16px; }
 .identity-copy { display: grid; gap: 8px; min-width: 0; }
 .portrait {
-  width: 84px;
-  height: 84px;
-  display: grid;
-  place-items: center;
+  width: 104px;
+  height: 104px;
+  display: block;
   flex: none;
-  border-radius: 18px;
-  color: var(--rose);
-  background: #0c1323;
+  box-sizing: border-box;
+  border-radius: 50%;
+  overflow: hidden;
+  background: transparent;
+  line-height: 0;
 }
-.portrait svg { width: 56px; height: 56px; }
-.portrait.compact { width: 54px; height: 54px; border-radius: 12px; }
-.portrait.compact svg { width: 34px; height: 34px; }
-.frame-ninguno { border: 1px solid var(--line-strong); }
-.frame-fino { border: 2px solid var(--blue); }
-.frame-burdeos { border: 2px solid var(--wine-bright); }
-.frame-doble { border: 2px solid var(--rose); box-shadow: 0 0 0 4px #36182b, 0 0 0 6px var(--rose); }
+.identity .portrait { width: 120px; height: 120px; }
+.portrait svg { width: 100%; height: 100%; display: block; }
+.portrait.compact { width: 64px; height: 64px; }
+.portrait.compact svg { width: 100%; height: 100%; }
+.frame-ninguno { border: 2px solid var(--line-strong); }
+.frame-fino { border: 3px solid var(--blue); }
+.frame-burdeos { border: 3px solid var(--wine-bright); }
+.frame-doble { border: 3px solid var(--rose); box-shadow: 0 0 0 3px #090a10, 0 0 0 6px var(--rose); }
+.look-grid-avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .card-panel.bg-marino { background: #111827; }
 .card-panel.bg-noche { background: #090a10; }
 .card-panel.bg-abismo { background: #0c1323; }
@@ -562,4 +565,5 @@ dialog::backdrop { background: #080a14d6; }
   .rank-row { grid-template-columns: auto auto minmax(0, 1fr); }
   .rank-scores { grid-column: 1 / -1; display: flex; gap: 12px; justify-items: start; }
   .look-grid, .shop-grid, .hub { grid-template-columns: 1fr; }
+  .look-grid.look-grid-avatars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -50,7 +50,7 @@ openPage({
         avatar: entry.avatar,
         frame: entry.frame,
         background: entry.background
-      }))
+      }, true))
       const copy = el('div', 'rank-copy')
       copy.append(el('h2', '', entry.alias))
       if (entry.yours) copy.append(el('p', 'owned-line', 'Tú'))

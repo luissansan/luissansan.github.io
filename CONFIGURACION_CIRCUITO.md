@@ -114,7 +114,9 @@ Cada id entra en `claimed` de `players/{uid}/tasks/state` y no se puede repetir.
 
 ## Perfil (`/perfil/`)
 
-`cosmetics.js` define avatares SVG, marcos y colores de fondo de la paleta oscura (`#090a10`, `#111827`, `#0c1323`, `#36182b`). Lo gratuito ya está incluido. Comprar dos veces no vuelve a cobrar, y volver a un aspecto ya comprado no devuelve estrellas. El estado vive en `players/{uid}/profile/state` (`spentStars`, `owned`, `avatar`, `frame`, `background`).
+`cosmetics.js` define ocho retratos circulares en SVG (cuatro femeninos y cuatro masculinos), marcos y colores de fondo de la paleta oscura (`#090a10`, `#111827`, `#0c1323`, `#36182b`). Cinta y Bigote cuestan 0 estrellas y ya vienen incluidos, uno de cada presentación, para poder elegir desde el primer día. Los otros seis cuestan 4, 6 u 8 estrellas, y Barba cuesta 10. Comprar dos veces no vuelve a cobrar, y volver a un aspecto ya comprado no devuelve estrellas. El estado vive en `players/{uid}/profile/state` (`spentStars`, `owned`, `avatar`, `frame`, `background`).
+
+Si un perfil o una fila del ranking todavía guarda un avatar anterior (`nodo`, `terminal`, `rombo` o `bucle`), la web lo muestra como Cinta o Bigote y no deja el círculo vacío. Esos cuatro identificadores siguen admitidos en `firestore.rules` para no rechazar documentos ya guardados. Los identificadores nuevos también están en la lista. Hay que volver a publicar las reglas para que el alumnado pueda guardar los retratos nuevos.
 
 Los títulos y las insignias se muestran ahí como estatus del hito. No se pagan con estrellas.
 

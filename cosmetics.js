@@ -1,12 +1,28 @@
 // Aspecto del perfil. Se paga con estrellas disponibles.
 // Los títulos y las insignias no están aquí: son estatus por hitos y se canjean con puntos.
 
+import { avatarSvg } from './avatars.js'
+
 export const AVATARS = [
-  { id: 'nodo', title: 'Nodo', cost: 0, label: 'Bloque de proceso' },
-  { id: 'terminal', title: 'Terminal', cost: 3, label: 'Inicio y fin' },
-  { id: 'rombo', title: 'Rombo', cost: 6, label: 'Decisión' },
-  { id: 'bucle', title: 'Bucle', cost: 10, label: 'Vuelta al paso anterior' }
+  { id: 'cinta', title: 'Cinta', cost: 0, gender: 'f', label: 'Pelo largo y cinta verde' },
+  { id: 'bigote', title: 'Bigote', cost: 0, gender: 'm', label: 'Pelo corto y bigote' },
+  { id: 'gafas', title: 'Gafas rosas', cost: 4, gender: 'f', label: 'Moño y gafas rosas' },
+  { id: 'gorra', title: 'Gorra', cost: 4, gender: 'm', label: 'Gorra verde' },
+  { id: 'rizos', title: 'Rizos', cost: 6, gender: 'f', label: 'Rizos cobrizos y pendientes' },
+  { id: 'lentes', title: 'Lentes', cost: 6, gender: 'm', label: 'Lentes oscuras' },
+  { id: 'boina', title: 'Boina', cost: 8, gender: 'f', label: 'Melena rubia y boina' },
+  { id: 'barba', title: 'Barba', cost: 10, gender: 'm', label: 'Barba y gafas redondas' }
 ]
+
+export const DEFAULT_AVATAR = 'cinta'
+
+// Perfiles y filas del ranking anteriores a estos retratos.
+export const LEGACY_AVATARS = {
+  nodo: 'cinta',
+  terminal: 'bigote',
+  rombo: 'cinta',
+  bucle: 'bigote'
+}
 
 export const FRAMES = [
   { id: 'ninguno', title: 'Sin marco', cost: 0 },
@@ -28,24 +44,22 @@ export const COSMETICS = [
   ...BACKGROUNDS.map(item => ({ ...item, slot: 'background' }))
 ]
 
-export const FREE_IDS = ['nodo', 'ninguno', 'marino']
-
-const SVGS = {
-  nodo: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="22" width="40" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M32 22V10M32 42v12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  terminal: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="22" width="44" height="20" rx="10" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M32 22V12M32 42v10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  rombo: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l22 24-22 24L10 32z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>',
-  bucle: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 24h22a10 10 0 010 20H24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M24 36l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-}
+export const FREE_IDS = ['cinta', 'bigote', 'ninguno', 'marino']
 
 export function cosmeticById(id) {
   return COSMETICS.find(item => item.id === id) ?? null
+}
+
+export function resolveAvatarId(id) {
+  if (AVATARS.some(item => item.id === id)) return id
+  return LEGACY_AVATARS[id] || DEFAULT_AVATAR
 }
 
 export function emptyProfile() {
   return {
     spentStars: 0,
     owned: [...FREE_IDS],
-    avatar: 'nodo',
+    avatar: DEFAULT_AVATAR,
     frame: 'ninguno',
     background: 'marino'
   }
@@ -60,17 +74,26 @@ function whole(value, min, max) {
 export function normalizeProfile(input) {
   const source = input && typeof input === 'object' ? input : {}
   const owned = [...FREE_IDS]
+  const legacy = []
   for (const id of source.owned ?? []) {
+    if (Object.hasOwn(LEGACY_AVATARS, id)) {
+      if (!legacy.includes(id)) legacy.push(id)
+      continue
+    }
     if (cosmeticById(id) && !owned.includes(id)) owned.push(id)
   }
   const pick = (slot, fallback) => {
     const id = source[slot]
     return owned.includes(id) && cosmeticById(id)?.slot === slot ? id : fallback
   }
+  const avatarId = resolveAvatarId(source.avatar)
+  const avatar = owned.includes(avatarId) && cosmeticById(avatarId)?.slot === 'avatar'
+    ? avatarId
+    : DEFAULT_AVATAR
   return {
     spentStars: whole(source.spentStars, 0, 100000),
-    owned,
-    avatar: pick('avatar', 'nodo'),
+    owned: [...owned, ...legacy],
+    avatar,
     frame: pick('frame', 'ninguno'),
     background: pick('background', 'marino')
   }
@@ -120,8 +143,11 @@ export function cosmeticReason(error) {
   }[error] ?? 'No se puede cambiar ahora.'
 }
 
+let avatarSeq = 0
+
 export function avatarMarkup(id) {
-  return SVGS[normalizeProfile({ avatar: id, owned: [id, ...FREE_IDS] }).avatar] ?? SVGS.nodo
+  avatarSeq += 1
+  return avatarSvg(resolveAvatarId(id), avatarSeq)
 }
 
 export function backgroundColor(id) {

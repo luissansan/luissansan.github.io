@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buyCosmetic, COSMETICS, emptyProfile } from './cosmetics.js'
+import {
+  AVATARS, buyCosmetic, COSMETICS, emptyProfile, LEGACY_AVATARS, avatarMarkup, normalizeProfile, resolveAvatarId
+} from './cosmetics.js'
 import { GUIDE_PATTERNS } from './guide-pro.js'
 import {
   FIRST_CHALLENGE, LEVEL_XP_STEP, POINTS_PER_STAR, TOPICS, aggregateTopics, pointsForScore,
@@ -200,13 +202,13 @@ test('una tarea o un reto no se reclaman dos veces y suman solo una vez', () => 
 test('gastar estrellas del perfil no baja las estrellas totales ni el nivel', () => {
   const before = accountStanding({ gameXp: 1400, gameStars: 14 })
   let profile = emptyProfile()
-  const avatar = buyCosmetic(profile, 'terminal', before.stars)
+  const avatar = buyCosmetic(profile, 'gafas', before.stars)
   assert.equal(avatar.ok, true)
-  assert.equal(avatar.charged, 3)
+  assert.equal(avatar.charged, 4)
   profile = avatar.profile
   const frame = buyCosmetic(profile, 'fino', before.stars)
   profile = frame.profile
-  const again = buyCosmetic(profile, 'terminal', before.stars)
+  const again = buyCosmetic(profile, 'gafas', before.stars)
   assert.equal(again.charged, 0)
   assert.equal(again.profile.spentStars, profile.spentStars)
   const after = accountStanding({
@@ -217,9 +219,58 @@ test('gastar estrellas del perfil no baja las estrellas totales ni el nivel', ()
   assert.equal(after.stars, before.stars)
   assert.equal(after.xp, before.xp)
   assert.equal(after.level.level, before.level.level)
-  assert.equal(after.availableStars, 14 - 3 - 4)
-  assert.equal(again.profile.avatar, 'terminal')
-  assert.equal(buyCosmetic(emptyProfile(), 'bucle', 2).error, 'saldo')
+  assert.equal(after.availableStars, 14 - 4 - 4)
+  assert.equal(again.profile.avatar, 'gafas')
+  assert.equal(buyCosmetic(emptyProfile(), 'barba', 2).error, 'saldo')
+})
+
+test('hay 8 avatares, cuatro de cada presentación, y los ids antiguos tienen retrato', () => {
+  assert.equal(AVATARS.length, 8)
+  assert.equal(AVATARS.filter(item => item.gender === 'f').length, 4)
+  assert.equal(AVATARS.filter(item => item.gender === 'm').length, 4)
+  const free = AVATARS.filter(item => item.cost === 0)
+  assert.deepEqual(free.map(item => item.gender).sort(), ['f', 'm'])
+  assert.deepEqual(AVATARS.map(item => item.cost).sort((left, right) => left - right), [0, 0, 4, 4, 6, 6, 8, 10])
+  const fresh = emptyProfile()
+  assert.equal(fresh.avatar, 'cinta')
+  assert.equal(fresh.owned.includes('cinta'), true)
+  assert.equal(fresh.owned.includes('bigote'), true)
+  const chosen = buyCosmetic(fresh, 'bigote', 0)
+  assert.equal(chosen.ok, true)
+  assert.equal(chosen.charged, 0)
+  assert.equal(chosen.profile.avatar, 'bigote')
+  assert.equal(chosen.profile.spentStars, 0)
+  const paid = buyCosmetic(fresh, 'gorra', 4)
+  assert.equal(paid.charged, 4)
+  assert.equal(paid.profile.avatar, 'gorra')
+  for (const legacy of ['nodo', 'terminal', 'rombo', 'bucle']) {
+    const mapped = resolveAvatarId(legacy)
+    assert.equal(AVATARS.some(item => item.id === mapped), true)
+    assert.equal(mapped === legacy, false)
+    assert.equal(LEGACY_AVATARS[legacy], mapped)
+    const profile = normalizeProfile({
+      avatar: legacy,
+      owned: [legacy, 'ninguno', 'marino'],
+      spentStars: 3
+    })
+    assert.equal(profile.avatar, mapped)
+    assert.equal(profile.owned.includes(legacy), true)
+    assert.equal(profile.spentStars, 3)
+    const markup = avatarMarkup(legacy)
+    assert.match(markup, /<svg/)
+    assert.match(markup, /clipPath/)
+    assert.match(markup, /<circle/)
+    const entry = toPublicEntry({ avatar: legacy, level: 2, stars: 4 }, 'uid-legacy')
+    assert.equal(entry.avatar, mapped)
+  }
+  const first = avatarMarkup('cinta')
+  const second = avatarMarkup('cinta')
+  const clip = markup => markup.match(/id="([^"]+)"/)[1]
+  assert.notEqual(clip(first), clip(second))
+  assert.match(first, new RegExp('url\\(#' + clip(first) + '\\)'))
+  for (const legacy of ['nodo', 'terminal', 'rombo', 'bucle']) {
+    assert.equal(rules.includes("'" + legacy + "'"), true, legacy)
+  }
 })
 
 test('el ranking ordena por nivel y luego por estrellas, sin usar el tiempo', () => {
