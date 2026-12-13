@@ -3,6 +3,7 @@
 // Hay que cumplir las dos condiciones a la vez. Sube LEVEL_* para ajustar la curva.
 export const LEVEL_XP_STEP = 500
 export const LEVEL_STAR_STEP = 5
+const CIRCUITO_CHALLENGES = 15
 
 // Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}
 // sin pedir colecciones nuevas. xpFrom:
@@ -12,10 +13,10 @@ export const TOPICS = [
   {
     id: 'circuito',
     title: 'Diagramas de flujo',
-    description: 'Ordena pasos, conecta decisiones y pon a prueba tus algoritmos en diez retos.',
+    description: 'Ordena pasos, toma decisiones y construye diagramas de flujo en quince retos.',
     href: '/diagramas-de-flujo/',
-    challenges: 10,
-    maxStars: 30,
+    challenges: CIRCUITO_CHALLENGES,
+    maxStars: CIRCUITO_CHALLENGES * 3,
     xpPerStar: 100,
     xpFrom: 'stars'
   }
@@ -90,7 +91,7 @@ export function formatTopicScore(game) {
 }
 
 // Misma regla que el juego: solo cuentan marcas 1, 2 o 3 seguidas desde l1.
-export function normalizeProgress(progress = {}, challenges = 10) {
+export function normalizeProgress(progress = {}, challenges = CIRCUITO_CHALLENGES) {
   const source = progress && typeof progress === 'object' ? progress : {}
   const results = {}
   for (let level = 1; level <= challenges; level++) {

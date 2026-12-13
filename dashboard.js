@@ -1,7 +1,7 @@
 import { symbols } from './diagramas-de-flujo/levels.js'
 import {
   TOPICS, aggregateTopics, formatCount, formatLevelGap, formatTopicScore
-} from './progress.js'
+} from './progress.js?v=15-retos'
 import { isLocalPreview, LOCAL_PANEL_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 const get = id => document.getElementById(id)

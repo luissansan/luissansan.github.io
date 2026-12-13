@@ -46,7 +46,10 @@ service cloud.firestore {
       let levels = request.resource.data.levels;
       return request.resource.data.keys().hasOnly(['levels'])
         && levels is map
-        && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+        && levels.keys().hasOnly([
+          'l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10',
+          'l11', 'l12', 'l13', 'l14', 'l15'
+        ])
         && validScore(levels, 'l1', 1)
         && validScore(levels, 'l2', score(levels, 'l1'))
         && validScore(levels, 'l3', score(levels, 'l2'))
@@ -57,6 +60,11 @@ service cloud.firestore {
         && validScore(levels, 'l8', score(levels, 'l7'))
         && validScore(levels, 'l9', score(levels, 'l8'))
         && validScore(levels, 'l10', score(levels, 'l9'))
+        && validScore(levels, 'l11', score(levels, 'l10'))
+        && validScore(levels, 'l12', score(levels, 'l11'))
+        && validScore(levels, 'l13', score(levels, 'l12'))
+        && validScore(levels, 'l14', score(levels, 'l13'))
+        && validScore(levels, 'l15', score(levels, 'l14'))
         && score(levels, 'l1') >= score(old, 'l1')
         && score(levels, 'l2') >= score(old, 'l2')
         && score(levels, 'l3') >= score(old, 'l3')
@@ -66,7 +74,12 @@ service cloud.firestore {
         && score(levels, 'l7') >= score(old, 'l7')
         && score(levels, 'l8') >= score(old, 'l8')
         && score(levels, 'l9') >= score(old, 'l9')
-        && score(levels, 'l10') >= score(old, 'l10');
+        && score(levels, 'l10') >= score(old, 'l10')
+        && score(levels, 'l11') >= score(old, 'l11')
+        && score(levels, 'l12') >= score(old, 'l12')
+        && score(levels, 'l13') >= score(old, 'l13')
+        && score(levels, 'l14') >= score(old, 'l14')
+        && score(levels, 'l15') >= score(old, 'l15');
     }
 
     match /classMembers/{email} {
