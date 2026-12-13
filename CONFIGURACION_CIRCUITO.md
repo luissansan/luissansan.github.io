@@ -39,6 +39,11 @@ El proveedor de Google está activo en **Authentication → Método de acceso** 
 - Cada alumno tiene acceso a su propio progreso. Los correos de `classMembers` se conservan en Firestore y cada cuenta solo puede consultar su propia autorización. No incluyas la lista ni credenciales privadas en el repositorio.
 - Las puntuaciones se calculan en el navegador y están pensadas para práctica formativa.
 
+### Revisión docente de los niveles 11 a 15
+
+- En Firestore, `circuitoPreviewUsers/{uid}` con `enabled: true` otorga acceso directo a los quince retos a esa cuenta autorizada de Google. Los intentos de revisión se pueden comprobar sin escribir puntuaciones en el perfil.
+- El alumnado juega del 1 al 10 mientras `gameSettings/circuito.constructionOpen` sea falso o falte el documento. Para abrir del 11 al 15, configura el campo booleano `constructionOpen` en verdadero. Los cinco retos se desbloquean siguiendo el orden normal. Las puntuaciones anteriores se conservan.
+
 ### Incorporar otro tema
 
 1. Publica el juego en una carpeta del mismo dominio, por ejemplo `/nuevo-tema/`, y reutiliza `cloud.js`, `gate.js` y `firebase-config.js`. Las rutas de la página son absolutas desde la raíz del dominio (`/styles.css`, `/nuevo-tema/app.js`) para que funcionen igual en GitHub Pages y en un servidor estático local.

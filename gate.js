@@ -1,4 +1,4 @@
-import { connect } from './cloud.js?v=panel'
+import { connect } from './cloud.js?v=revision-docente'
 import { firebaseConfig } from './firebase-config.js'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 

@@ -42,6 +42,11 @@ service cloud.firestore {
       return !(key in levels) || (score(levels, key) in [1, 2, 3] && prevScore > 0);
     }
 
+    function constructionIsOpen() {
+      let settings = /databases/$(database)/documents/gameSettings/circuito;
+      return exists(settings) && get(settings).data.get('constructionOpen', false) == true;
+    }
+
     function validCircuitoProgress(old) {
       let levels = request.resource.data.levels;
       return request.resource.data.keys().hasOnly(['levels'])
@@ -79,7 +84,9 @@ service cloud.firestore {
         && score(levels, 'l12') >= score(old, 'l12')
         && score(levels, 'l13') >= score(old, 'l13')
         && score(levels, 'l14') >= score(old, 'l14')
-        && score(levels, 'l15') >= score(old, 'l15');
+        && score(levels, 'l15') >= score(old, 'l15')
+        && (!levels.diff(old).affectedKeys().hasAny(['l11', 'l12', 'l13', 'l14', 'l15'])
+          || constructionIsOpen());
     }
 
     match /classMembers/{email} {
@@ -92,6 +99,14 @@ service cloud.firestore {
       allow create: if enrolledPasswordUser() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['completedAt'])
         && request.resource.data.completedAt == request.time;
+    }
+
+    match /gameSettings/circuito {
+      allow get: if enrolled();
+    }
+
+    match /circuitoPreviewUsers/{uid} {
+      allow get: if verifiedGoogleUser() && request.auth.uid == uid;
     }
 
     match /players/{uid}/gameProgress/circuito {
