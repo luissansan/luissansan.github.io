@@ -81,7 +81,7 @@ Hay dos monedas y ninguna resta al nivel.
 - **Puntos.** Son la XP ganada: estrellas del juego × 100, más la XP de las tareas. `puntos disponibles = XP total − puntos gastados`. Sirven para la tienda: títulos, insignias, comodín, escudo, Guía PRO y el +0,5.
 - **Estrellas del perfil.** `estrellas disponibles = estrellas ganadas − estrellas gastadas`. Sirven para el avatar, el marco y el color de fondo. Las estrellas totales del panel no bajan.
 
-El panel muestra las dos cifras, el título equipado y las insignias desbloqueadas. Desde ahí se entra en la tienda, las tareas, el perfil y el ranking. La cabecera sigue diciendo **Mi sesión**. No se muestra el nombre ni el correo.
+El panel muestra el progreso y los saldos de puntos y estrellas. Desde ahí se entra en la tienda, las tareas y el ranking. El perfil se abre desde **Mi sesión → Mi perfil**.
 
 ## Tienda (`/recompensas/`)
 
@@ -116,13 +116,13 @@ Cada id entra en `claimed` de `players/{uid}/tasks/state` y no se puede repetir.
 
 `cosmetics.js` define avatares SVG, marcos y colores de fondo de la paleta oscura (`#090a10`, `#111827`, `#0c1323`, `#36182b`). Lo gratuito ya está incluido. Comprar dos veces no vuelve a cobrar, y volver a un aspecto ya comprado no devuelve estrellas. El estado vive en `players/{uid}/profile/state` (`spentStars`, `owned`, `avatar`, `frame`, `background`).
 
-Los títulos y las insignias se muestran ahí como estatus del hito. No se pagan con estrellas.
+El perfil agrupa el aspecto, los títulos y las insignias. Con **Editar nombre**, cada alumno elige su nombre visible en el ranking o deja el campo vacío para usar el alias del aula.
 
 ## Ranking (`/ranking/`)
 
-La clase se ordena por nivel descendente y, a igual nivel, por estrellas totales descendentes. El tiempo no entra. Cada fila muestra avatar, marco, título si hay uno, la etiqueta `ALU-XXXX`, el nivel y las estrellas totales. La etiqueta sale del uid y no es un nombre. El documento público es `leaderboard/{uid}` y solo admite `alias`, `avatar`, `frame`, `background`, `title`, `level` y `stars`.
+La clase se ordena por nivel descendente y, a igual nivel, por estrellas totales descendentes. Cada fila muestra el nombre visible elegido por el alumno, el alias `ALU-XXXX`, el avatar, el nivel, las estrellas y el título equipado. El nombre se guarda en `leaderboardNames/{uid}` para que las actualizaciones de puntuación de `leaderboard/{uid}` lo conserven.
 
-Cualquier alumno con `classMembers/{email}.enabled == true` puede leer el ranking. Solo puede escribir su propia fila. Arriba se recuerda cerrar la sesión antes de cerrar el navegador.
+Las cuentas autorizadas del aula pueden consultar el ranking e identificar cada fila por su alias. Cada cuenta puede cambiar únicamente su propio nombre y su propia fila. Arriba se recuerda cerrar la sesión antes de cerrar el navegador.
 
 ## Tiempo de uso
 

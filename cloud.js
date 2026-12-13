@@ -16,6 +16,7 @@ export async function connect(config) {
   await setPersistence(auth, browserSessionPersistence)
   const gameDocument = (user, gameId) => doc(db, 'players', user.uid, 'gameProgress', gameId)
   const activationDocument = user => doc(db, 'passwordActivations', user.uid)
+  const displayNameDocument = user => doc(db, 'leaderboardNames', user.uid)
 
   return {
     observe: callback => onAuthStateChanged(auth, callback),
@@ -107,8 +108,22 @@ export async function connect(config) {
       })
     },
     async readLeaderboard() {
-      const saved = await getDocs(collection(db, 'leaderboard'))
-      return saved.docs.map(item => ({ id: item.id, data: item.data() }))
+      const [saved, names] = await Promise.all([
+        getDocs(collection(db, 'leaderboard')),
+        getDocs(collection(db, 'leaderboardNames'))
+      ])
+      const displayNames = new Map(names.docs.map(item => [item.id, item.data().displayName]))
+      return saved.docs.map(item => ({
+        id: item.id,
+        data: { ...item.data(), displayName: displayNames.get(item.id) }
+      }))
+    },
+    async readDisplayName(user) {
+      const saved = await getDocFromServer(displayNameDocument(user))
+      return saved.data()?.displayName ?? ''
+    },
+    async writeDisplayName(user, displayName) {
+      await setDoc(displayNameDocument(user), { displayName })
     },
     async writeLeaderboard(user, data) {
       await setDoc(doc(db, 'leaderboard', user.uid), data)

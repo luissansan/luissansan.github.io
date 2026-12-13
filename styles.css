@@ -474,13 +474,7 @@ dialog::backdrop { background: #080a14d6; }
   border-radius: 7px;
   background: var(--wine-surface);
 }
-.panel-copy .title-chip { margin: 0 0 12px; }
 .reward-chip { border: 1px solid #985071; }
-.vitrine, .vitrine-title { margin: 0; }
-.vitrine { display: flex; flex-wrap: wrap; gap: 7px; }
-.vitrine-title { font-size: 14px; }
-.identity { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 16px; }
-.identity-copy { display: grid; gap: 8px; min-width: 0; }
 .portrait {
   width: 84px;
   height: 84px;
@@ -536,7 +530,8 @@ dialog::backdrop { background: #080a14d6; }
 .rank-you { border-color: #985071; }
 .rank-place { color: var(--rose); }
 .rank-copy { display: grid; gap: 4px; min-width: 0; }
-.rank-copy h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+.rank-copy h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.rank-alias { margin: 0; font: 11px var(--mono); color: var(--muted-soft); }
 .rank-scores { display: grid; justify-items: end; gap: 4px; color: var(--blue); }
 .point-line { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .point-line span, .stat-points .point-available { background: var(--surface-raised); color: var(--blue); font: 700 12px var(--mono); padding: 6px 8px; border-radius: 6px; }
@@ -558,7 +553,6 @@ dialog::backdrop { background: #080a14d6; }
 @media (max-width: 690px) {
   .page-stack { margin-top: 16px; }
   .page-hero h1 { font-size: clamp(32px, 9vw, 44px); }
-  .identity { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .rank-row { grid-template-columns: auto auto minmax(0, 1fr); }
   .rank-scores { grid-column: 1 / -1; display: flex; gap: 12px; justify-items: start; }
   .look-grid, .shop-grid, .hub { grid-template-columns: 1fr; }

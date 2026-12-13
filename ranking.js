@@ -1,8 +1,8 @@
 import { AVATARS, BACKGROUNDS, FRAMES } from './cosmetics.js'
+import { normalizeDisplayName } from './display-name.js'
 import { TITLE_IDS } from './rewards.js'
 
-// El ranking no usa el tiempo ni datos personales.
-// La etiqueta ALU- es un código anónimo, no un nombre.
+// La etiqueta ALU- se muestra cuando el alumno aún no ha elegido un nombre.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ234567'
 const ALIAS_PATTERN = /^ALU-[A-HJ-NP-Z2-7]{4}$/
 
@@ -58,6 +58,8 @@ export function toPublicEntry(source = {}, uid = '') {
 export function rankEntries(entries) {
   return entries.map(entry => {
     const pub = toPublicEntry(entry, entry.uid || '')
+    const displayName = normalizeDisplayName(entry.displayName)
+    if (displayName) pub.displayName = displayName
     if (entry.yours) pub.yours = true
     return pub
   }).sort((left, right) => {

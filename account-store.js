@@ -1,8 +1,9 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
+import { normalizeDisplayName } from './display-name.js'
 import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
-import { toPublicEntry } from './ranking.js'
+import { toPublicEntry } from './ranking.js?v=perfil-nombre'
 import { accountStanding, emptyWallet, normalizeWallet, walletForCloud } from './rewards.js'
 import { emptyTasks, normalizeTasks, taskBonus } from './tasks.js'
 
@@ -165,6 +166,16 @@ export function createAccount({ preview = false, session = null, user = null } =
     saveTasks: value => savePart('tasks', value),
     saveProfile: value => savePart('profile', value),
     savePresence: value => savePart('presence', value),
+    async loadDisplayName() {
+      if (preview) return normalizeDisplayName(readLocal(key + ':name'))
+      return normalizeDisplayName(await session.readDisplayName(user))
+    },
+    async saveDisplayName(displayName) {
+      const normalized = normalizeDisplayName(displayName)
+      if (preview) writeLocal(key + ':name', normalized)
+      else await session.writeDisplayName(user, normalized)
+      return normalized
+    },
     async publishRank(entry) {
       if (preview || !session || !user) return
       try {
@@ -181,7 +192,7 @@ export function createAccount({ preview = false, session = null, user = null } =
       try {
         const rows = await session.readLeaderboard()
         return rows.map(row => {
-          const entry = toPublicEntry(row.data, row.id)
+          const entry = { ...toPublicEntry(row.data, row.id), displayName: normalizeDisplayName(row.data.displayName) }
           if (row.id === uid) entry.yours = true
           return entry
         })

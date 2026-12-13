@@ -1,5 +1,6 @@
-import { createAccount } from './account-store.js'
+import { createAccount } from './account-store.js?v=perfil-nombre'
 import { flushPresence } from './presence-client.js'
+import { installSessionMenu } from './present.js?v=perfil-nombre'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 export function openPage({ vista, get, conceal, run }) {
@@ -17,7 +18,7 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=15-recompensas').then(({ startSession }) => startSession({
+  return import('./gate.js?v=perfil-nombre').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},
@@ -46,7 +47,7 @@ function wirePreview(get) {
   get('profile').hidden = false
   get('profile').textContent = SESSION_LABEL
   get('profile-detail').textContent = SESSION_DETAIL
-  get('profile').onclick = () => get('profile-dialog').showModal()
+  installSessionMenu(get, true)
   get('logout').onclick = async () => {
     await flushPresence()
     location.href = '/'
