@@ -90,7 +90,7 @@ export async function connect(config) {
       try {
         await setDoc(ref, {
           evaluation: claim.evaluation,
-          cost: 2000,
+          cost: claim.cost,
           redeemedAt: serverTimestamp(),
           status: 'pendiente'
         })

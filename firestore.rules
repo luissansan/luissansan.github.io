@@ -96,7 +96,7 @@ service cloud.firestore {
     function validRewardState() {
       let data = request.resource.data;
       return data.keys().hasOnly(['spentPoints', 'owned', 'equippedTitle', 'consumables'])
-        && intBetween(data.spentPoints, 0, 20000)
+        && intBetween(data.spentPoints, 0, 1000000)
         && data.owned is list
         && data.owned.size() <= 12
         && data.owned.hasOnly(['aprendiz', 'arquitecto', 'maestro', 'pionero', 'binaria', 'bucles', 'estrella', 'guia-pro'])
@@ -264,7 +264,7 @@ service cloud.firestore {
         && evaluation.matches('^[0-9]{4}-[1-3]$')
         && request.resource.data.keys().hasOnly(['evaluation', 'cost', 'redeemedAt', 'status'])
         && request.resource.data.evaluation == evaluation
-        && request.resource.data.cost == 2000
+        && request.resource.data.cost == 20000
         && request.resource.data.status == 'pendiente'
         && request.resource.data.redeemedAt == request.time;
     }

@@ -99,9 +99,9 @@ Los títulos se equipan en la tienda o en el perfil. Las insignias se colecciona
 
 ### +0,5 en nota por esfuerzo
 
-El canje cuesta 2.000 puntos disponibles, pide nivel 4 o más y 6 retos completados, y solo cabe **uno por evaluación**. El periodo activo es `EVALUATION_PERIOD` en `rewards.js` (`id: '2026-1'`, etiqueta «1.ª evaluación»). Para la siguiente evaluación cambia ese `id` por otro de la forma `2026-2` o `2027-1`. El anterior se conserva.
+El canje cuesta 20.000 puntos disponibles, pide nivel 4 o más y 6 retos completados, y solo cabe **uno por evaluación**. El periodo activo es `EVALUATION_PERIOD` en `rewards.js` (`id: '2026-1'`, etiqueta «1.ª evaluación»). Para la siguiente evaluación cambia ese `id` por otro de la forma `2026-2` o `2027-1`. El anterior se conserva.
 
-El documento queda en `players/{uid}/gradeClaims/{evaluación}` con `evaluation`, `cost` (2000), `redeemedAt` y `status: 'pendiente'`. El alumnado no puede modificarlo. La revisión es manual en la consola de Firebase: el documento no lleva correo ni nombre, y Circuito no toca ningún cuaderno de notas. La tienda muestra el comprobante.
+El documento queda en `players/{uid}/gradeClaims/{evaluación}` con `evaluation`, `cost` (20.000 para los canjes nuevos), `redeemedAt` y `status: 'pendiente'`. El alumnado no puede modificarlo. La revisión es manual en la consola de Firebase: el documento no lleva correo ni nombre, y Circuito no toca ningún cuaderno de notas. La tienda muestra el comprobante.
 
 ## Tareas y retos (`/retos/`)
 

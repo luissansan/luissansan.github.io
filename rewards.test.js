@@ -139,36 +139,38 @@ test('el comodín y el escudo se consumen sin bajar la XP ni el nivel', () => {
 })
 
 test('el +0,5 exige saldo, nivel, retos y un solo canje por evaluación', () => {
-  assert.equal(GRADE_BOOST.cost, 2000)
+  assert.equal(GRADE_BOOST.cost, 20000)
   assert.equal(GRADE_BOOST.minLevel, 4)
   assert.equal(GRADE_BOOST.minChallenges, 6)
   assert.equal(GRADE_BOOST.maxPerEvaluation, 1)
-  const ready = context(2000, 20, 8)
-  assert.equal(studentLevel(2000, 20), 5)
-  const first = redeemReward(emptyWallet(), 'nota-esfuerzo', ready)
+  const ready = context(20200, 20, 8)
+  assert.equal(studentLevel(20200, 20), 5)
+  const first = redeemReward({ ...emptyWallet(), spentPoints: 200 }, 'nota-esfuerzo', ready)
   assert.equal(first.ok, true)
-  assert.equal(first.wallet.spentPoints, 2000)
+  assert.equal(first.wallet.spentPoints, 20200)
   assert.equal(first.wallet.owned.includes('nota-esfuerzo'), false)
   assert.deepEqual(first.claim, {
     evaluation: EVALUATION_PERIOD.id,
-    cost: 2000,
+    cost: 20000,
     redeemedAt: now,
     status: 'pendiente'
   })
-  const standing = accountStanding({ gameXp: 2000, gameStars: 20, spentPoints: 2000 })
-  assert.equal(standing.xp, 2000)
+  const standing = accountStanding({ gameXp: 20200, gameStars: 20, spentPoints: first.wallet.spentPoints })
+  assert.equal(standing.xp, 20200)
   assert.equal(standing.stars, 20)
   assert.equal(standing.level.level, 5)
   assert.equal(standing.availablePoints, 0)
   assert.equal(redeemReward(first.wallet, 'nota-esfuerzo', ready).error, 'tope-evaluacion')
-  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(2000, 10, 8)).error, 'nivel')
-  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(1500, 20, 8)).error, 'saldo')
-  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(2000, 20, 5)).error, 'retos')
+  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(20000, 10, 8)).error, 'nivel')
+  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(19999, 20, 8)).error, 'saldo')
+  assert.equal(redeemReward(emptyWallet(), 'nota-esfuerzo', context(20000, 20, 5)).error, 'retos')
   const previousTerm = {
     ...emptyWallet(),
     claims: [{ evaluation: '2025-3', cost: 2000, redeemedAt: now, status: 'pendiente' }]
   }
-  assert.equal(redeemReward(previousTerm, 'nota-esfuerzo', ready).ok, true)
+  const nextClaim = redeemReward(previousTerm, 'nota-esfuerzo', ready)
+  assert.equal(nextClaim.ok, true)
+  assert.deepEqual(nextClaim.wallet.claims.map(claim => claim.cost), [2000, 20000])
 })
 
 test('una tarea o un reto no se reclaman dos veces y suman solo una vez', () => {
@@ -334,6 +336,6 @@ test('la guía PRO reúne los cuatro patrones y el catálogo cabe en las reglas'
   for (const id of [...UNIQUE_IDS, ...TASK_IDS, ...COSMETICS.map(item => item.id), ...TITLE_IDS]) {
     assert.equal(rules.includes("'" + id + "'"), true, id)
   }
-  assert.match(rules, /cost == 2000/)
+  assert.match(rules, /cost == 20000\b/)
   assert.match(rules, /43200/)
 })

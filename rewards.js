@@ -7,12 +7,14 @@ export const EVALUATION_PERIOD = {
   label: '1.ª evaluación'
 }
 
+const MAX_POINTS = 1000000
+
 export const GRADE_BOOST = {
   id: 'nota-esfuerzo',
   kind: 'grade',
   title: '+0,5 en nota por esfuerzo',
   detail: 'El canje queda pendiente para que el profesor lo revise. No modifica solo la nota ni abre el cuaderno de evaluación.',
-  cost: 2000,
+  cost: 20000,
   minLevel: 4,
   minChallenges: 6,
   maxPerEvaluation: 1
@@ -180,7 +182,7 @@ function normalizeClaim(claim) {
   const redeemedAt = typeof claim.redeemedAt === 'string' ? claim.redeemedAt : ''
   return {
     evaluation: claim.evaluation,
-    cost: GRADE_BOOST.cost,
+    cost: Number.isSafeInteger(claim.cost) && claim.cost > 0 ? claim.cost : GRADE_BOOST.cost,
     redeemedAt,
     status
   }
@@ -201,7 +203,7 @@ export function normalizeWallet(input) {
     if (clean && !claims.some(item => item.evaluation === clean.evaluation)) claims.push(clean)
   }
   return {
-    spentPoints: whole(source.spentPoints, 0, 20000),
+    spentPoints: whole(source.spentPoints, 0, MAX_POINTS),
     owned,
     equippedTitle: equipped,
     consumables: {
@@ -223,19 +225,19 @@ export function walletForCloud(wallet) {
 }
 
 export function availablePoints(xp, wallet) {
-  return Math.max(0, whole(xp, 0, 1000000) - whole(wallet?.spentPoints, 0, 20000))
+  return Math.max(0, whole(xp, 0, MAX_POINTS) - whole(wallet?.spentPoints, 0, MAX_POINTS))
 }
 
 export function accountStanding({
   gameXp = 0, gameStars = 0, taskXp = 0, taskStars = 0, spentPoints = 0, spentStars = 0
 } = {}) {
-  const xp = whole(gameXp, 0, 1000000) + whole(taskXp, 0, 1000000)
+  const xp = whole(gameXp, 0, MAX_POINTS) + whole(taskXp, 0, MAX_POINTS)
   const stars = whole(gameStars, 0, 100000) + whole(taskStars, 0, 100000)
   return {
     xp,
     stars,
     level: levelProgress(xp, stars),
-    availablePoints: Math.max(0, xp - whole(spentPoints, 0, 20000)),
+    availablePoints: Math.max(0, xp - whole(spentPoints, 0, MAX_POINTS)),
     availableStars: Math.max(0, stars - whole(spentStars, 0, 100000))
   }
 }
