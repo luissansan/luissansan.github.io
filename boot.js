@@ -1,6 +1,6 @@
 import { createAccount } from './account-store.js?v=perfil-nombre'
 import { flushPresence } from './presence-client.js'
-import { installSessionMenu } from './present.js?v=perfil-nombre'
+import { installSessionMenu } from './present.js?v=barra-v2'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 export function openPage({ vista, get, conceal, run }) {
@@ -18,7 +18,7 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=perfil-nombre').then(({ startSession }) => startSession({
+  return import('./gate.js?v=barra-v2').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},
