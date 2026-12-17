@@ -1,6 +1,6 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=perfil-nombre'
-import { openPage } from '../boot.js?v=perfil-nombre'
-import { el, pageHero, portrait, titleName } from '../present.js'
+import { openPage } from '../boot.js?v=barra-v2'
+import { el, pageHero, portrait, titleName } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
 import { formatCount } from '../progress.js'
 import { SAMPLE_CLASS, rankEntries, toPublicEntry } from '../ranking.js?v=perfil-nombre'
