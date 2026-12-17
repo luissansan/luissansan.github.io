@@ -218,7 +218,8 @@ function renderMission(focus) {
     (saving || draft.solved || draft.wildUsed || draft.hint || wallet.consumables.hint < 1 ? ' disabled' : '') +
     ' aria-label="Comodín de pista, no resta estrella">Comodín · ' + wallet.consumables.hint + '</button>' +
     (ownsGuide(wallet) ? '<button type="button" class="btn outlined button secondary" data-act="guide">Guía PRO</button>' : '') +
-    '<button type="button" class="btn outlined button secondary" data-act="restart"' + (saving ? ' disabled' : '') + '>' + (draft.solved ? 'Repetir reto' : 'Reiniciar') + '</button>' +
+    (draft.solved ? '' : '<button type="button" class="btn outlined button secondary" data-act="restart"' +
+      (saving ? ' disabled' : '') + '>Reiniciar</button>') +
     '<button type="button" class="btn filled button primary" data-act="' + (draft.solved ? 'next' : 'check') + '"' +
     (saving || (draft.solved && lastPlayable) ? ' disabled' : '') + '>' +
     (saving ? 'Guardando…' : draft.solved ? (lastPlayable ? finalButton : 'Siguiente nivel →') : 'Comprobar →') +
