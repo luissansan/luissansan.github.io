@@ -1,10 +1,10 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=perfil-nombre'
-import { openPage } from '../boot.js?v=perfil-nombre'
+import { openPage } from '../boot.js?v=barra-v2'
 import {
   AVATARS, BACKGROUNDS, FRAMES, buyCosmetic, cosmeticReason
 } from '../cosmetics.js'
 import { MAX_DISPLAY_NAME, normalizeDisplayName } from '../display-name.js'
-import { el, meter, portrait, titleName } from '../present.js'
+import { el, meter, portrait, titleName } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
 import { formatCount } from '../progress.js'
 import { anonymousAlias } from '../ranking.js?v=perfil-nombre'
