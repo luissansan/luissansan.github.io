@@ -13,7 +13,13 @@ export function simulate(level, edges, input) {
     visited.push(current)
     if (current === 'end') return { status: 'finished', visited, output }
     const node = level.nodes.find(item => item.id === current)
-    const result = level.operations[current]?.(state, output)
+    let result
+    try {
+      result = level.operations[current]?.(state, output)
+    } catch {
+      // Un bloque que necesita un dato que todavía no se ha leído detiene la prueba sin romper la página.
+      return { status: 'invalid', visited, output, port: current }
+    }
     const port = node.type === 'decision' ? current + (result ? ':yes' : ':no') : current
     current = edges[port]
     if (!current) return { status: 'incomplete', visited, output, port }
