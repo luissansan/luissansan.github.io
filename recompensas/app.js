@@ -1,8 +1,8 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js'
-import { openPage } from '../boot.js'
+import { openPage } from '../boot.js?v=barra-v2'
 import { openGuide } from '../guide-pro.js'
 import { trackPresence } from '../presence-client.js'
-import { el, formatWhen, meter, pageHero } from '../present.js'
+import { el, formatWhen, meter, pageHero } from '../present.js?v=barra-v2'
 import { formatCount } from '../progress.js'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, REWARDS, equipTitle, gradeChecks, ownsGuide, reasonText,
