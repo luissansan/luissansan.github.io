@@ -838,10 +838,10 @@ function startingProgress() {
 }
 
 if (offline) {
+  installSessionMenu(get, preview)
   if (preview) {
     get('profile').textContent = SESSION_LABEL
     get('profile-detail').textContent = SESSION_DETAIL
-    installSessionMenu(get, true)
     get('logout').onclick = async () => {
       const { flushPresence } = await import('../presence-client.js')
       await flushPresence()
