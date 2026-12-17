@@ -373,7 +373,8 @@ function formatInput(value) {
 
 function testResult(level) {
   let result
-  if (testRun.status === 'loop') result = 'El recorrido se ha detenido tras 80 pasos. Revisa el retorno y la condición del bucle.'
+  if (testRun.status === 'invalid') result = 'El recorrido ha llegado a «' + (level.nodes.find(node => node.id === testRun.port)?.text ?? testRun.port) + '» sin haber leído una solicitud. Revisa el orden de las flechas.'
+  else if (testRun.status === 'loop') result = 'El recorrido se ha detenido tras 80 pasos. Revisa el retorno y la condición del bucle.'
   else if (testRun.status === 'incomplete') result = 'El recorrido se detuvo en ' + portName(level, testRun.port) + '.'
   else {
     const formatOutput = values => values.length ? values.join(', ') : 'sin salida'
