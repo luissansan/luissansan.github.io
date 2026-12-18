@@ -1,0 +1,93 @@
+.caza-hero { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.caza-hero h1 span { color: var(--rose); }
+.caza-hero p { margin: 0; color: var(--muted); line-height: 1.5; }
+.caza-hero .eyebrow { margin-bottom: 12px; color: var(--rose); }
+.caza-hero .caza-limit {
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.caza-limit strong { display: block; color: var(--rose); font: 700 16px var(--mono); }
+.caza-workspace { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 16px; }
+.caza-route, .caza-mission {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.caza-route h2 { margin: 0 0 7px; font-size: 17px; }
+.caza-levels, .caza-lines { list-style: none; padding: 0; }
+.caza-levels { display: grid; gap: 6px; margin: 14px 0 0; }
+.caza-levels button, .caza-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+}
+.caza-levels button { font-size: 13px; }
+.caza-levels button[aria-current="step"], .caza-line[aria-pressed="true"] {
+  border-color: var(--rose);
+  background: var(--wine-surface);
+}
+.caza-levels button:disabled { color: var(--muted-soft); }
+.caza-levels button:not(:disabled):hover, .caza-line:not(:disabled):hover { border-color: var(--blue); }
+.caza-level-num, .caza-line-num { flex: none; min-width: 2ch; color: var(--blue); font: 700 12px var(--mono); }
+.caza-level-star { margin-left: auto; color: var(--rose); }
+.caza-mission-head { margin-bottom: 20px; }
+.caza-mission-head .eyebrow { margin: 0 0 7px; }
+.caza-mission-head h2 { margin: 0 0 8px; font-size: clamp(24px, 3.2vw, 34px); letter-spacing: -.035em; }
+.caza-mission-head p:last-child { margin: 0; max-width: 66ch; color: var(--muted); line-height: 1.55; }
+.caza-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.caza-board > section { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.caza-board h3 { margin: 0 0 5px; font-size: 17px; }
+.caza-lines, .caza-tests { display: grid; gap: 6px; margin: 12px 0 0; }
+.caza-line code, .caza-option code, .caza-case code { font: 13px/1.45 var(--mono); overflow-wrap: anywhere; }
+.caza-correction { margin: 12px 0 0; padding: 8px 10px 10px; min-inline-size: 0; border: 1px solid var(--line-strong); border-radius: 8px; }
+.caza-option { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--ink); cursor: pointer; }
+.caza-option input[type="radio"] { position: static; opacity: 1; pointer-events: auto; flex: none; width: 16px; height: 16px; accent-color: var(--rose); }
+.caza-hint { margin-top: 12px; }
+.caza-hint summary, .caza-trace summary { color: var(--blue); cursor: pointer; }
+.caza-case { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.caza-case[data-status="pass"] { border-color: #81d6b3; }
+.caza-case[data-status="wrong"], .caza-case[data-status="loop"], .caza-case[data-status="unfinished"] { border-color: var(--rose); }
+.caza-case h4 { margin: 0 0 5px; font-size: 14px; }
+.caza-case p { margin: 5px 0; font-size: 13px; overflow-wrap: anywhere; }
+.caza-case .btn { --btn-height: 34px; --btn-padding: 10px; margin-top: 6px; font-size: 13px; }
+.caza-trace { margin-top: 8px; font-size: 13px; }
+.caza-trace-list { max-height: 220px; overflow-y: auto; margin: 6px 0 0; padding-inline-start: 24px; }
+.caza-trace-list li { padding-block: 4px; white-space: normal; }
+.caza-trace-list span { display: block; color: var(--muted); }
+.caza-controls { margin-top: 16px; }
+.caza-feedback {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--blue);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  line-height: 1.5;
+}
+.caza-feedback:empty { display: none; }
+.caza-feedback[data-status="pass"] { border-color: #81d6b3; }
+.caza-feedback[data-status="wrong"] { border-color: var(--rose); }
+@media (max-width: 1000px) {
+  .caza-workspace { grid-template-columns: minmax(0, 1fr); }
+  .caza-levels { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .caza-levels button { justify-content: center; }
+  .caza-level-title { display: none; }
+  .caza-level-star { margin-left: 0; }
+}
+@media (max-width: 690px) {
+  .caza-hero { display: grid; gap: 12px; }
+  .caza-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .caza-board { grid-template-columns: minmax(0, 1fr); }
+}

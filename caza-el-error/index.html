@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a10">
+  <title>Caza el error · Circuito</title>
+  <link rel="icon" href="/icon.svg?v=recompensas">
+  <link rel="stylesheet" href="/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css?v=barra-v2">
+  <link rel="stylesheet" href="/caza-el-error/caza.css">
+  <script type="module" src="/caza-el-error/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir a los retos</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Circuito, inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
+        <span>Circuito<span class="brand-dot">.</span></span>
+      </a>
+      <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
+      <div class="header-actions">
+        <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
+        <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
+      </div>
+    </div>
+  </header>
+
+
+  <main class="shell" id="main">
+    <div class="page-stack">
+      <section class="page-hero card-panel caza-hero" aria-labelledby="caza-title">
+        <div>
+          <p class="eyebrow"><span class="beacon" aria-hidden="true"></span> JUEGOS EXTRA · VOLUNTARIO</p>
+          <h1 id="caza-title">Caza el <span>error.</span></h1>
+          <p>Sigue la traza, localiza el fallo y corrige una instrucción.</p>
+        </div>
+        <p class="caza-limit">Tope compartido de juegos extra
+          <strong id="extra-limit"></strong>
+        </p>
+      </section>
+
+      <section id="gate" class="gate card-panel" aria-live="polite">
+        <div class="gate-intro">
+          <span class="gate-mark" aria-hidden="true">↳</span>
+          <h2>Cargando los retos…</h2>
+        </div>
+      </section>
+
+      <div id="caza-game" class="caza-workspace" hidden>
+        <aside class="card-panel caza-route" aria-labelledby="caza-route-title">
+          <h2 id="caza-route-title">Ruta de depuración</h2>
+          <p id="caza-progress-text" class="topic-copy"></p>
+          <progress id="caza-progress" class="level-bar" aria-label="Retos completados"></progress>
+          <ol id="caza-levels" class="caza-levels"></ol>
+        </aside>
+
+        <article class="card-panel caza-mission" aria-labelledby="challenge-title">
+          <header class="caza-mission-head">
+            <p id="challenge-skill" class="eyebrow"></p>
+            <h2 id="challenge-title" tabindex="-1"></h2>
+            <p id="challenge-task"></p>
+          </header>
+
+          <div class="caza-board">
+            <section aria-labelledby="program-title">
+              <h3 id="program-title">Algoritmo</h3>
+              <p class="topic-copy">Selecciona la línea que cambiarías.</p>
+              <ol id="program-lines" class="caza-lines"></ol>
+              <fieldset id="correction" class="caza-correction" hidden>
+                <legend id="correction-title"></legend>
+                <div id="correction-options"></div>
+              </fieldset>
+              <details class="caza-hint">
+                <summary>Ver pista</summary>
+                <p id="challenge-hint" class="topic-copy"></p>
+              </details>
+            </section>
+
+            <section aria-labelledby="tests-title">
+              <h3 id="tests-title">Casos de prueba</h3>
+              <p class="topic-copy">Compara la salida y abre la traza para seguir las variables.</p>
+              <div id="challenge-tests" class="caza-tests"></div>
+            </section>
+          </div>
+
+          <div class="controls caza-controls">
+            <button type="button" class="btn outlined button" id="run-tests">Probar todos</button>
+            <button type="button" class="btn filled button primary" id="check-correction">Comprobar</button>
+            <button type="button" class="btn filled button primary" id="next-challenge" hidden>Siguiente reto →</button>
+          </div>
+          <p id="caza-feedback" class="caza-feedback" tabindex="-1" role="status"></p>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><span>Caza el error</span></div></footer>
+
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-body">
+      <form method="dialog"><button class="btn-flat close" type="submit" aria-label="Cerrar">×</button></form>
+      <h2 id="profile-title">Tu sesión</h2>
+      <p id="profile-detail"></p>
+      <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
+    </div>
+  </dialog>
+  <noscript><p class="shell">Activa JavaScript para jugar a Caza el error.</p></noscript>
+</body>
+</html>
