@@ -1,10 +1,10 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=perfil-nombre'
-import { openPage } from './boot.js?v=barra-v2'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=caza-error'
+import { openPage } from './boot.js?v=caza-error'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
 import { el, meter, portrait } from './present.js?v=barra-v2'
 import { trackPresence } from './presence-client.js'
-import { formatCount, formatLevelGap, formatTopicScore } from './progress.js'
+import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore } from './progress.js?v=caza-error'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
 
@@ -19,7 +19,7 @@ function conceal() {
   showAccess(true)
 }
 
-function paint(view, games) {
+function paint(view, games, preview) {
   const { stars, xp, level } = view
   const percent = level.ratio >= 1 ? 100 : Math.floor(level.ratio * 100)
   const gap = formatLevelGap(level)
@@ -32,20 +32,23 @@ function paint(view, games) {
   bar.setAttribute('aria-valuetext', gap)
   get('level-gap').textContent = gap
   get('level-percent').textContent = percent + ' %'
-  get('topics').replaceChildren(...games.map(topicCard))
+  get('topics').replaceChildren(...games.filter(game => !game.extra).map(game => topicCard(game, false)))
+  get('extra-games').replaceChildren(...games.filter(game => game.extra).map(game => topicCard(game, preview)))
+  get('extras-limit').textContent = 'Actividad voluntaria. Todos los juegos extra juntos aportan hasta '
+    + EXTRA_STAR_LIMIT + ' ★ y ' + EXTRA_XP_LIMIT + ' XP.'
 }
 
-function topicCard(game) {
+function topicCard(game, preview) {
   const link = document.createElement('a')
   link.className = 'topic-card card-panel'
-  link.href = game.href
+  link.href = preview && game.preview ? game.href + '?vista=' + game.preview : game.href
 
   const eyebrow = document.createElement('p')
   eyebrow.className = 'eyebrow'
   const beacon = document.createElement('span')
   beacon.className = 'beacon'
   beacon.setAttribute('aria-hidden', 'true')
-  eyebrow.append(beacon, document.createTextNode('MINIJUEGO'))
+  eyebrow.append(beacon, document.createTextNode(game.extra ? 'VOLUNTARIO' : 'MINIJUEGO'))
 
   const title = document.createElement('h3')
   title.textContent = game.title
@@ -113,13 +116,13 @@ function hubLink(href, title, detail) {
   return link
 }
 
-function reveal(model, account) {
+function reveal(model, account, preview) {
   showAccess(false)
   get('gate').hidden = true
   get('dashboard').hidden = false
   get('profile').hidden = false
   get('session-portrait').replaceChildren(portrait(model.profile, true))
-  paint(model.view, model.summary.games)
+  paint(model.view, model.summary.games, preview)
   paintAccount(model, account)
 }
 
@@ -135,7 +138,8 @@ openPage({
   async run(ctx) {
     const summary = await loadSummary(ctx)
     const model = composeAccount(summary, ctx.stored.tasks, ctx.stored.wallet, ctx.stored.profile)
-    reveal(model, ctx.account)
+    if (ctx.isCurrent && !ctx.isCurrent()) return
+    reveal(model, ctx.account, ctx.preview)
     trackPresence(ctx.account, ctx.stored.presence)
     publishStanding(ctx, model)
   }

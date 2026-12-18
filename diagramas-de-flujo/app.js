@@ -1,4 +1,4 @@
-import { createAccount } from '../account-store.js'
+import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
 import { emptyProfile } from '../cosmetics.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
 import { firebaseConfig } from '../firebase-config.js'
@@ -8,7 +8,7 @@ import { installSessionMenu } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
-} from '../progress.js'
+} from '../progress.js?v=caza-error'
 import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
 import { accountStanding, consumeConsumable, emptyWallet, ownsGuide } from '../rewards.js'
 import { emptyTasks, taskBonus } from '../tasks.js'
@@ -43,6 +43,7 @@ let saving = false
 let authVersion = 0
 let wallet = emptyWallet()
 let taskState = emptyTasks()
+let extraStanding
 let profile = emptyProfile()
 let teacherPreview = false
 let playableCount = levels.length
@@ -56,8 +57,8 @@ function applyStored(stored) {
 function viewStanding() {
   const bonus = taskBonus(taskState)
   return accountStanding({
-    gameXp: pointsFromLevels(progress),
-    gameStars: Object.values(progress).reduce((sum, score) => sum + score, 0),
+    gameXp: pointsFromLevels(progress) + (extraStanding?.xp ?? 0),
+    gameStars: Object.values(progress).reduce((sum, score) => sum + score, 0) + (extraStanding?.stars ?? 0),
     taskXp: bonus.xp,
     taskStars: bonus.stars,
     spentPoints: wallet.spentPoints,
@@ -65,17 +66,13 @@ function viewStanding() {
   })
 }
 
-function syncRank() {
-  if (!account) return
-  const view = viewStanding()
-  account.publishRank({
-    avatar: profile.avatar,
-    frame: profile.frame,
-    background: profile.background,
-    title: wallet.equippedTitle,
-    level: view.level.level,
-    stars: view.stars
-  })
+async function syncRank() {
+  if (!account || !session || !player) return
+  const version = authVersion
+  const ctx = { account, session, user: player }
+  const summary = await loadSummary(ctx).catch(() => null)
+  if (!summary || version !== authVersion) return
+  await publishStanding(ctx, composeAccount(summary, taskState, wallet, profile))
 }
 
 function takeConsumable(key) {
@@ -851,6 +848,7 @@ if (offline) {
   account = createAccount({ preview: true })
   const stored = await account.load()
   applyStored(stored)
+  extraStanding = await loadExtraSummary({ preview: true })
   begin(startingProgress(), teacherLocal
     ? { constructionOpen: false, teacherPreview: true }
     : { constructionOpen: true, teacherPreview: false })
@@ -870,6 +868,7 @@ if (offline) {
       authVersion = version
       saving = false
       teacherPreview = false
+      extraStanding = undefined
     },
     async onLogout() {
       await flushPresence()
@@ -885,11 +884,13 @@ if (offline) {
       } catch {
         applyStored(null)
       }
-      const [saved, access] = await Promise.all([
+      const [saved, access, extras] = await Promise.all([
         activeSession.loadProgress(user, gameId),
-        activeSession.loadCircuitoAccess(user)
+        activeSession.loadCircuitoAccess(user),
+        loadExtraSummary({ session: activeSession, user }).catch(() => undefined)
       ])
       if (!isCurrent()) return
+      extraStanding = extras
       begin(saved, access)
       syncRank()
     }

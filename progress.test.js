@@ -121,3 +121,31 @@ test('un tema futuro puede otorgar XP distinta de las estrellas', () => {
   assert.equal(summarizeTopic(future, { levels: { l1: 3 }, xp: 5000 }).xp, 5000)
   assert.equal(studentLevel(5000, 3), 1)
 })
+
+test('todos los juegos extra comparten el tope de 10 estrellas y 200 XP', () => {
+  const [circuito, caza] = TOPICS
+  const further = { ...caza, id: 'otro-extra', xpFrom: 'field' }
+  const full = (length, stars) => Object.fromEntries(Array.from({ length }, (_, i) => ['l' + (i + 1), stars]))
+  const documents = {
+    circuito: { levels: full(15, 3) },
+    [caza.id]: { levels: full(10, 1) },
+    [further.id]: { levels: full(10, 1), xp: 5000 }
+  }
+  const baseline = aggregateTopics([circuito], documents)
+  const summary = aggregateTopics([circuito, caza, further], documents)
+  assert.deepEqual(summary.games[0], baseline.games[0])
+  assert.equal(baseline.stars, 45)
+  assert.equal(baseline.xp, 4500)
+  assert.deepEqual(summary.extra, { stars: 10, xp: 200 })
+  assert.equal(summary.stars, 55)
+  assert.equal(summary.xp, 4700)
+})
+
+test('Caza el error solo cuenta estrellas unitarias consecutivas hasta l10', () => {
+  const caza = TOPICS.find(topic => topic.id === 'caza-error')
+  const data = { levels: { l1: 1, l2: 2, l3: 1 }, xp: 10000 }
+  const summary = summarizeTopic(caza, data)
+  assert.equal(summary.completed, 1)
+  assert.equal(summary.stars, 1)
+  assert.equal(summary.xp, 20)
+})

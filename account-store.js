@@ -1,6 +1,6 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
-import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js'
+import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=caza-error'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 import { toPublicEntry } from './ranking.js?v=perfil-nombre'
@@ -207,16 +207,58 @@ export function createAccount({ preview = false, session = null, user = null } =
   }
 }
 
-export async function loadSummary(ctx) {
-  if (ctx.preview) {
-    const summary = aggregateTopics(TOPICS, LOCAL_PANEL_PROGRESS)
-    summary.levels = normalizeProgress(LOCAL_PANEL_PROGRESS.circuito.levels, CIRCUITO_CHALLENGES)
-    return summary
+function extraPreviewKey(topic) {
+  return STORAGE_PREFIX + ':game:' + topic.id
+}
+
+export async function loadExtraProgress(ctx, topic) {
+  const levels = ctx.preview
+    ? readLocal(extraPreviewKey(topic))
+    : await ctx.session.loadProgress(ctx.user, topic.id)
+  return normalizeProgress(levels, topic.challenges, topic.scores)
+}
+
+export async function saveExtraCompletion(ctx, topic, key) {
+  if (!ctx.preview) {
+    const levels = await ctx.session.saveBestLevel(ctx.user, topic.id, key, 1)
+    return normalizeProgress(levels, topic.challenges, topic.scores)
   }
-  const entries = await Promise.all(TOPICS.map(async topic => {
-    return [topic.id, await ctx.session.loadGame(ctx.user, topic.id)]
+  const stored = await loadExtraProgress(ctx, topic)
+  const completed = Object.keys(stored).length
+  if (completed >= topic.challenges || key !== 'l' + (completed + 1)) return stored
+  const levels = { ...stored, [key]: 1 }
+  // El juego informa si el navegador no permite guardar.
+  localStorage.setItem(extraPreviewKey(topic), JSON.stringify(levels))
+  return levels
+}
+
+async function loadExtraDocuments(ctx) {
+  const entries = await Promise.all(TOPICS.filter(topic => topic.extra).map(async topic => {
+    try {
+      const saved = ctx.preview
+        ? { levels: await loadExtraProgress(ctx, topic) }
+        : await ctx.session.loadGame(ctx.user, topic.id)
+      return [topic.id, saved]
+    } catch (error) {
+      // Durante el despliegue, las reglas anteriores aún pueden denegar el nuevo documento.
+      if (!denied(error)) throw error
+      return [topic.id, {}]
+    }
   }))
-  const documents = Object.fromEntries(entries)
+  return Object.fromEntries(entries)
+}
+
+export async function loadExtraSummary(ctx) {
+  const documents = await loadExtraDocuments(ctx)
+  return aggregateTopics(TOPICS.filter(topic => topic.extra), documents).extra
+}
+
+export async function loadSummary(ctx) {
+  const [extras, circuito] = await Promise.all([
+    loadExtraDocuments(ctx),
+    ctx.preview ? LOCAL_PANEL_PROGRESS.circuito : ctx.session.loadGame(ctx.user, 'circuito')
+  ])
+  const documents = { ...extras, circuito }
   const summary = aggregateTopics(TOPICS, documents)
   summary.levels = normalizeProgress(documents.circuito?.levels ?? {}, CIRCUITO_CHALLENGES)
   return summary

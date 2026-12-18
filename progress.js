@@ -11,6 +11,23 @@ export const CIRCUITO_CHALLENGES = 15
 // 100, 200 o 300 pts según saque 1, 2 o 3 estrellas. Los quince retos usan
 // la misma tasa, así que el total sigue siendo estrellas × 100 (máximo 4.500).
 export const POINTS_PER_STAR = 100
+export const EXTRA_XP_PER_STAR = 20
+export const EXTRA_STAR_LIMIT = 10
+export const EXTRA_XP_LIMIT = EXTRA_STAR_LIMIT * EXTRA_XP_PER_STAR
+
+export const CAZA_ERROR = {
+  id: 'caza-error',
+  title: 'Caza el error',
+  description: 'Sigue la traza, localiza la instrucción que falla y pon a prueba tu corrección.',
+  href: '/caza-el-error/',
+  preview: 'caza-el-error',
+  extra: true,
+  challenges: 10,
+  maxStars: 10,
+  scores: [1],
+  xpPerStar: EXTRA_XP_PER_STAR,
+  xpFrom: 'stars'
+}
 
 // Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}. xpFrom:
 //   'stars' — la XP sale de las estrellas (xpPerStar). Así funciona circuito hoy.
@@ -25,7 +42,8 @@ export const TOPICS = [
     maxStars: CIRCUITO_CHALLENGES * 3,
     xpPerStar: POINTS_PER_STAR,
     xpFrom: 'stars'
-  }
+  },
+  CAZA_ERROR
 ]
 
 function clean(value) {
@@ -119,12 +137,12 @@ export function formatTopicScore(game) {
 }
 
 // Misma regla que el juego: solo cuentan marcas 1, 2 o 3 seguidas desde l1.
-export function normalizeProgress(progress = {}, challenges = CIRCUITO_CHALLENGES) {
+export function normalizeProgress(progress = {}, challenges = CIRCUITO_CHALLENGES, scores = [1, 2, 3]) {
   const source = progress && typeof progress === 'object' ? progress : {}
   const results = {}
   for (let level = 1; level <= challenges; level++) {
     const score = source['l' + level]
-    if (![1, 2, 3].includes(score)) break
+    if (!scores.includes(score)) break
     results['l' + level] = score
   }
   return results
@@ -132,7 +150,7 @@ export function normalizeProgress(progress = {}, challenges = CIRCUITO_CHALLENGE
 
 export function summarizeTopic(topic, data = {}) {
   const source = data && typeof data === 'object' ? data : {}
-  const levels = normalizeProgress(source.levels ?? {}, topic.challenges)
+  const levels = normalizeProgress(source.levels, topic.challenges, topic.scores)
   const stars = Object.values(levels).reduce((sum, score) => sum + score, 0)
   const xp = topic.xpFrom === 'field'
     ? Math.floor(clean(source.xp))
@@ -142,6 +160,8 @@ export function summarizeTopic(topic, data = {}) {
     title: topic.title,
     description: topic.description,
     href: topic.href,
+    preview: topic.preview,
+    extra: topic.extra === true,
     completed: Object.keys(levels).length,
     challenges: topic.challenges,
     stars,
@@ -152,7 +172,13 @@ export function summarizeTopic(topic, data = {}) {
 
 export function aggregateTopics(topics, documentsById = {}) {
   const games = topics.map(topic => summarizeTopic(topic, documentsById[topic.id] ?? {}))
-  const stars = games.reduce((sum, game) => sum + game.stars, 0)
-  const xp = games.reduce((sum, game) => sum + game.xp, 0)
-  return { games, stars, xp, level: levelProgress(xp, stars) }
+  const extraGames = games.filter(game => game.extra)
+  const required = games.filter(game => !game.extra)
+  const extra = {
+    stars: Math.min(EXTRA_STAR_LIMIT, extraGames.reduce((sum, game) => sum + game.stars, 0)),
+    xp: Math.min(EXTRA_XP_LIMIT, extraGames.reduce((sum, game) => sum + game.xp, 0))
+  }
+  const stars = required.reduce((sum, game) => sum + game.stars, extra.stars)
+  const xp = required.reduce((sum, game) => sum + game.xp, extra.xp)
+  return { games, stars, xp, extra, level: levelProgress(xp, stars) }
 }

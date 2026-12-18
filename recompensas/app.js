@@ -1,9 +1,9 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js'
-import { openPage } from '../boot.js?v=barra-v2'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
+import { openPage } from '../boot.js?v=caza-error'
 import { openGuide } from '../guide-pro.js'
 import { trackPresence } from '../presence-client.js'
 import { el, formatWhen, meter, pageHero } from '../present.js?v=barra-v2'
-import { formatCount } from '../progress.js'
+import { formatCount } from '../progress.js?v=caza-error'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, REWARDS, equipTitle, gradeChecks, ownsGuide, reasonText,
   redeemReward
