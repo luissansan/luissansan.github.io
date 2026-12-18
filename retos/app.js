@@ -1,8 +1,8 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js'
-import { openPage } from '../boot.js?v=barra-v2'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
+import { openPage } from '../boot.js?v=caza-error'
 import { trackPresence } from '../presence-client.js'
 import { el, meter, pageHero } from '../present.js?v=barra-v2'
-import { formatCount } from '../progress.js'
+import { formatCount } from '../progress.js?v=caza-error'
 import { TASKS, claimTask, taskReason, taskSnapshot } from '../tasks.js'
 
 const get = id => document.getElementById(id)
