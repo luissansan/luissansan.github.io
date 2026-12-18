@@ -4,7 +4,7 @@ import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } f
 import { firebaseConfig } from '../firebase-config.js'
 import { openGuide } from '../guide-pro.js'
 import { levels, symbols } from './levels.js'
-import { installSessionMenu } from '../present.js?v=perfil-nombre'
+import { installSessionMenu } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
@@ -838,10 +838,10 @@ function startingProgress() {
 }
 
 if (offline) {
+  installSessionMenu(get, preview)
   if (preview) {
     get('profile').textContent = SESSION_LABEL
     get('profile-detail').textContent = SESSION_DETAIL
-    installSessionMenu(get, true)
     get('logout').onclick = async () => {
       const { flushPresence } = await import('../presence-client.js')
       await flushPresence()
@@ -857,7 +857,7 @@ if (offline) {
   trackPresence(account, stored.presence)
   syncRank()
 } else {
-  const { startSession } = await import('../gate.js?v=perfil-nombre')
+  const { startSession } = await import('../gate.js?v=barra-v2')
   const { flushPresence } = await import('../presence-client.js')
   startSession({
     get,

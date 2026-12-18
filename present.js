@@ -16,14 +16,17 @@ export function installSessionMenu(get, preview = false) {
   trigger.setAttribute('aria-controls', dialog.id)
   trigger.onclick = () => dialog.showModal()
 
-  const menu = el('div', 'controls')
-  menu.setAttribute('role', 'navigation')
-  menu.setAttribute('aria-label', 'Opciones de Mi sesión')
-  const profileLink = el('a', 'btn filled button', 'Mi perfil')
+  const nav = el('nav', 'header-nav')
+  nav.setAttribute('aria-label', 'Navegación principal')
+  const shopLink = el('a', 'btn outlined button', 'Tienda')
+  shopLink.href = preview ? '/recompensas/?vista=tienda' : '/recompensas/'
+  if (location.pathname.startsWith('/recompensas/')) shopLink.setAttribute('aria-current', 'page')
+  const profileLink = el('a', 'btn outlined button header-account', 'Mi perfil')
   profileLink.href = preview ? '/perfil/?vista=perfil' : '/perfil/'
   if (location.pathname.startsWith('/perfil/')) profileLink.setAttribute('aria-current', 'page')
-  logout.before(menu)
-  menu.append(profileLink, logout)
+  logout.classList.add('header-account')
+  trigger.before(nav)
+  nav.append(shopLink, profileLink, trigger, logout)
 }
 
 export function meter(label, value, unit, tone) {

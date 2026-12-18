@@ -7,8 +7,8 @@
   <title>Circuito</title>
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
-  <link rel="stylesheet" href="/styles.css?v=avatares-perfil">
-  <script type="module" src="/dashboard.js?v=avatares-perfil"></script>
+  <link rel="stylesheet" href="/styles.css?v=barra-v2">
+  <script type="module" src="/dashboard.js?v=barra-v2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -96,11 +96,13 @@
         </div>
         <progress id="level-bar" class="level-bar" max="100" value="0" aria-describedby="level-gap"></progress>
       </section>
-      <div id="account-home"></div>
-      <section class="topic-section" aria-labelledby="topics-title">
-        <h2 id="topics-title" class="topics-title"><span class="beacon" aria-hidden="true"></span> Temas</h2>
-        <div id="topics" class="topic-grid"></div>
-      </section>
+      <div class="dashboard-sections">
+        <div id="account-home"></div>
+        <section class="topic-section" aria-labelledby="topics-title">
+          <h2 id="topics-title" class="topics-title"><span class="beacon" aria-hidden="true"></span> Temas</h2>
+          <div id="topics" class="topic-grid"></div>
+        </section>
+      </div>
     </div>
   </main>
 

@@ -1,12 +1,13 @@
 import { connect } from './cloud.js?v=perfil-nombre'
 import { firebaseConfig } from './firebase-config.js'
-import { installSessionMenu } from './present.js?v=perfil-nombre'
+import { el, installSessionMenu } from './present.js?v=barra-v2'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
   let session
   let account = null
   let authVersion = 0
+  let signingOut = false
 
   function showGate(title, copy, options = '') {
     conceal()
@@ -130,7 +131,8 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
         account = user
         onUser(user, version)
         get('profile').textContent = SESSION_LABEL
-        get('profile-detail').textContent = user ? SESSION_DETAIL : ''
+        profileDetail.textContent = user ? SESSION_DETAIL : ''
+        retryLogout.hidden = true
         if (!user) {
           loginGate()
           return
@@ -153,7 +155,10 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
   }
 
   async function logout() {
-    get('profile-dialog').close()
+    if (signingOut) return
+    signingOut = true
+    retryLogout.hidden = true
+    dialog.close()
     try {
       await Promise.race([
         Promise.resolve(onLogout?.()),
@@ -161,12 +166,23 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
       ])
       await session.signOut()
     } catch {
-      get('profile-detail').textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
-      get('profile-dialog').showModal()
+      profileDetail.textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
+      retryLogout.hidden = false
+      dialog.showModal()
+      retryLogout.focus()
+    } finally {
+      signingOut = false
     }
   }
 
   installSessionMenu(get)
+  const dialog = get('profile-dialog')
+  const profileDetail = get('profile-detail')
+  const retryLogout = el('button', 'btn outlined button secondary', 'Cerrar sesión')
+  retryLogout.type = 'button'
+  retryLogout.hidden = true
+  retryLogout.onclick = logout
+  profileDetail.after(retryLogout)
   get('logout').onclick = logout
   return initializeAuth()
 }
