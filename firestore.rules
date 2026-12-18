@@ -221,6 +221,31 @@ service cloud.firestore {
       allow update: if enrolled() && request.auth.uid == uid && validCircuitoProgress(resource.data.levels);
     }
 
+    match /players/{uid}/gameProgress/caza-error {
+      function validCazaErrorProgress(old) {
+        let levels = request.resource.data.levels;
+        // Cada valor es una estrella y los retos forman un prefijo de l1 a l10.
+        return request.resource.data.keys().hasOnly(['levels'])
+          && levels is map
+          && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+          && levels.values().hasOnly([1])
+          && levels.keys().hasAll(old.keys())
+          && (!('l2' in levels) || 'l1' in levels)
+          && (!('l3' in levels) || 'l2' in levels)
+          && (!('l4' in levels) || 'l3' in levels)
+          && (!('l5' in levels) || 'l4' in levels)
+          && (!('l6' in levels) || 'l5' in levels)
+          && (!('l7' in levels) || 'l6' in levels)
+          && (!('l8' in levels) || 'l7' in levels)
+          && (!('l9' in levels) || 'l8' in levels)
+          && (!('l10' in levels) || 'l9' in levels);
+      }
+
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validCazaErrorProgress({});
+      allow update: if enrolled() && request.auth.uid == uid && validCazaErrorProgress(resource.data.levels);
+    }
+
     match /players/{uid}/rewards/state {
       allow get: if enrolled() && request.auth.uid == uid;
       allow create: if enrolled() && request.auth.uid == uid && validRewardState()

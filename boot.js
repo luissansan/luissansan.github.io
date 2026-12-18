@@ -1,4 +1,4 @@
-import { createAccount } from './account-store.js?v=perfil-nombre'
+import { createAccount } from './account-store.js?v=caza-error'
 import { flushPresence } from './presence-client.js'
 import { installSessionMenu } from './present.js?v=barra-v2'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
