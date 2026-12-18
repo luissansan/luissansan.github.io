@@ -1,8 +1,8 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=perfil-nombre'
-import { openPage } from '../boot.js?v=barra-v2'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
+import { openPage } from '../boot.js?v=caza-error'
 import { el, pageHero, portrait, titleName } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
-import { formatCount } from '../progress.js'
+import { formatCount } from '../progress.js?v=caza-error'
 import { SAMPLE_CLASS, rankEntries, toPublicEntry } from '../ranking.js?v=perfil-nombre'
 
 const get = id => document.getElementById(id)
