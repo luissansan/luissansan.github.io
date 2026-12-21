@@ -4,11 +4,11 @@ import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } f
 import { firebaseConfig } from '../firebase-config.js'
 import { openGuide } from '../guide-pro.js'
 import { levels, symbols } from './levels.js?v=salida-libre'
-import { installSessionMenu } from '../present.js?v=barra-v2'
+import { installHeaderNav } from '../present.js?v=barra-v3'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
 } from '../progress.js?v=salida-15'
-import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
+import { isLocalPreview, LOCAL_GAME_PROGRESS } from '../preview.js?v=barra-v3'
 import { accountStanding, consumeConsumable, emptyWallet, HINT_COST, ownsGuide, reasonText } from '../rewards.js?v=salida-libre'
 import { emptyTasks, taskBonus } from '../tasks.js'
 
@@ -113,7 +113,6 @@ function begin(saved, access = { constructionOpen: true, teacherPreview: false }
   newDraft()
   stage.hidden = false
   gate.hidden = true
-  get('profile').hidden = demo && !preview
   saving = false
   render()
 }
@@ -852,12 +851,7 @@ function startingProgress() {
 }
 
 if (offline) {
-  installSessionMenu(get, preview)
-  if (preview) {
-    get('profile').textContent = SESSION_LABEL
-    get('profile-detail').textContent = SESSION_DETAIL
-    get('logout').onclick = () => { location.href = '/' }
-  }
+  installHeaderNav(get, preview)
   account = createAccount({ preview: true })
   const stored = await account.load()
   applyStored(stored)
@@ -867,7 +861,7 @@ if (offline) {
     : { constructionOpen: true, teacherPreview: false })
   syncRank()
 } else {
-  const { startSession } = await import('../gate.js?v=ranking-sesion')
+  const { startSession } = await import('../gate.js?v=barra-v3')
   startSession({
     get,
     conceal() {
