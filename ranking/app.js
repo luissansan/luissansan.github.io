@@ -1,6 +1,6 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=salida-15'
-import { el, pageHero } from '../present.js?v=barra-v2'
+import { openPage } from '../boot.js?v=barra-v3'
+import { el, pageHero } from '../present.js?v=barra-v3'
 import { SAMPLE_CLASS, rankEntries, toPublicEntry } from '../ranking.js?v=ranking-sesion'
 import { rankRow } from './view.js'
 
@@ -39,11 +39,11 @@ openPage({
     const reminder = el('p', 'logout-reminder')
     reminder.append(
       el('strong', '', 'Cierra la sesión antes de cerrar el navegador.'),
-      document.createTextNode(' En un ordenador compartido, abre Mi sesión y pulsa Cerrar sesión.')
+      document.createTextNode(' En un ordenador compartido, pulsa Cerrar sesión en la barra superior.')
     )
     content.append(reminder)
     if (ctx.account.notice) content.append(el('p', 'cloud-notice', ctx.account.notice))
-    const you = el('p', 'muted-line', 'Puedes cambiar tu nombre visible en Mi sesión → Mi perfil.')
+    const you = el('p', 'muted-line', 'Puedes cambiar tu nombre visible en Mi perfil.')
     content.append(you)
     const list = el('ol', 'rank-list')
     list.append(...ranked.map(rankRow))

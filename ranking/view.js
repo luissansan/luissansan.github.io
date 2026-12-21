@@ -1,4 +1,4 @@
-import { el, portrait, titleName } from '../present.js?v=barra-v2'
+import { el, portrait, titleName } from '../present.js?v=barra-v3'
 import { formatCount } from '../progress.js?v=salida-libre'
 
 export function rankRow(entry, index) {
