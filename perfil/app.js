@@ -1,13 +1,12 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-libre'
-import { openPage } from '../boot.js?v=salida-libre'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=ranking-sesion'
+import { openPage } from '../boot.js?v=ranking-sesion'
 import {
   AVATARS, BACKGROUNDS, FRAMES, buyCosmetic, cosmeticReason
 } from '../cosmetics.js'
 import { MAX_DISPLAY_NAME, normalizeDisplayName } from '../display-name.js'
 import { el, meter, portrait, titleName } from '../present.js?v=barra-v2'
-import { trackPresence } from '../presence-client.js'
 import { formatCount } from '../progress.js?v=salida-libre'
-import { anonymousAlias } from '../ranking.js?v=perfil-nombre'
+import { anonymousAlias } from '../ranking.js?v=ranking-sesion'
 import { REWARDS, equipTitle, reasonText, redeemReward } from '../rewards.js?v=salida-libre'
 
 const get = id => document.getElementById(id)
@@ -290,7 +289,6 @@ openPage({
     }
 
     paint()
-    trackPresence(ctx.account, ctx.stored.presence)
     publishStanding(ctx, model)
   }
 })
