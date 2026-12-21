@@ -1,10 +1,10 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=caza-error'
-import { openPage } from './boot.js?v=caza-error'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=salida-libre'
+import { openPage } from './boot.js?v=salida-libre'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
 import { el, meter, portrait } from './present.js?v=barra-v2'
 import { trackPresence } from './presence-client.js'
-import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore } from './progress.js?v=caza-error'
+import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=salida-libre'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
 
@@ -36,6 +36,8 @@ function paint(view, games, preview) {
   get('extra-games').replaceChildren(...games.filter(game => game.extra).map(game => topicCard(game, preview)))
   get('extras-limit').textContent = 'Actividad voluntaria. Todos los juegos extra juntos aportan hasta '
     + EXTRA_STAR_LIMIT + ' ★ y ' + EXTRA_XP_LIMIT + ' XP.'
+  get('extra-hint-balance').textContent = 'Puntos de pista: ' + formatCount(view.availableHintPoints)
+    + ' disponibles · +' + HINT_POINTS_PER_EXTRA_CHALLENGE + ' por reto superado.'
 }
 
 function topicCard(game, preview) {

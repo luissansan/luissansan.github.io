@@ -14,6 +14,7 @@ export const POINTS_PER_STAR = 100
 export const EXTRA_XP_PER_STAR = 20
 export const EXTRA_STAR_LIMIT = 10
 export const EXTRA_XP_LIMIT = EXTRA_STAR_LIMIT * EXTRA_XP_PER_STAR
+export const HINT_POINTS_PER_EXTRA_CHALLENGE = 50
 
 export const CAZA_ERROR = {
   id: 'caza-error',
@@ -21,6 +22,20 @@ export const CAZA_ERROR = {
   description: 'Sigue la traza, localiza la instrucción que falla y pon a prueba tu corrección.',
   href: '/caza-el-error/',
   preview: 'caza-el-error',
+  extra: true,
+  challenges: 10,
+  maxStars: 10,
+  scores: [1],
+  xpPerStar: EXTRA_XP_PER_STAR,
+  xpFrom: 'stars'
+}
+
+export const SALIDA_LIBRE = {
+  id: 'salida-libre',
+  title: 'Salida libre',
+  description: 'Desliza las piezas y abre un camino para la bola en un tablero de 6 × 6.',
+  href: '/salida-libre/',
+  preview: 'salida-libre',
   extra: true,
   challenges: 10,
   maxStars: 10,
@@ -43,7 +58,8 @@ export const TOPICS = [
     xpPerStar: POINTS_PER_STAR,
     xpFrom: 'stars'
   },
-  CAZA_ERROR
+  CAZA_ERROR,
+  SALIDA_LIBRE
 ]
 
 function clean(value) {
@@ -180,5 +196,6 @@ export function aggregateTopics(topics, documentsById = {}) {
   }
   const stars = required.reduce((sum, game) => sum + game.stars, extra.stars)
   const xp = required.reduce((sum, game) => sum + game.xp, extra.xp)
-  return { games, stars, xp, extra, level: levelProgress(xp, stars) }
+  const hintPoints = extraGames.reduce((sum, game) => sum + game.completed * HINT_POINTS_PER_EXTRA_CHALLENGE, 0)
+  return { games, stars, xp, extra, hintPoints, level: levelProgress(xp, stars) }
 }

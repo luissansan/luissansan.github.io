@@ -64,6 +64,6 @@ export function portName(level, port) {
 
 export { normalizeProgress } from '../progress.js'
 
-export function scoreFor(mistakes, usedHint) {
-  return Math.max(1, 3 - Number(usedHint) - Math.min(2, mistakes))
+export function scoreFor(mistakes) {
+  return Math.max(1, 3 - Math.min(2, mistakes))
 }

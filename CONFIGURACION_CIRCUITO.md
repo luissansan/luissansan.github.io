@@ -52,6 +52,8 @@ El proveedor de Google está activo en **Authentication → Método de acceso** 
 4. Cada juego usa su documento `players/{uid}/gameProgress/{juego}`. Añade en `firestore.rules` una regla específica y valida los campos que necesita. La de `circuito` sirve de ejemplo para estrellas y mejor marca. El panel suma esos documentos. Las recompensas, las tareas, el perfil y el ranking usan los documentos descritos más abajo.
 5. La autorización de `classMembers` vale para toda la web. El alta del alumnado no cambia.
 
+Los juegos con `extra: true` comparten el máximo de 10 ★ y 200 XP. Cada reto extra superado aporta 50 puntos de pista, incluso al alcanzar ese máximo. Para un nuevo juego extra, incluye también su documento en el cálculo de saldo de `rewardUpdateOk` en `firestore.rules`.
+
 ### Comprobar el nivel y la vista local
 
 `npm test` comprueba la fórmula del nivel, la conservación de las marcas anteriores, el máximo de 45 estrellas y 4.500 XP, y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el ranking (nivel y después estrellas, sin tiempo) y el registro de tiempo en segundo plano. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
@@ -74,14 +76,13 @@ El panel de ejemplo y el juego de ejemplo no usan el mismo progreso guardado. El
 2. Entra con una cuenta de prueba fuera de `classMembers` y verifica que se muestra «Cuenta sin acceso al aula».
 3. En los ordenadores compartidos, usa **Mi sesión → Cerrar sesión** antes de cerrar el navegador. El ranking lo recuerda en la propia página.
 
-## Dos saldos
+## Saldos
 
-Hay dos monedas y ninguna resta al nivel.
-
-- **Puntos.** Son la XP ganada: estrellas del juego × 100, más la XP de las tareas. `puntos disponibles = XP total − puntos gastados`. Sirven para la tienda: títulos, insignias, comodín, escudo, Guía PRO y el +0,5.
+- **Puntos.** `puntos disponibles = XP total − puntos gastados`. Sirven para títulos, insignias, escudo, Guía PRO y el +0,5.
+- **Puntos de pista.** `50 × retos extra superados − spentHintPoints`. Cada comodín cuesta 100 puntos de pista y la mochila admite hasta cinco.
 - **Estrellas del perfil.** `estrellas disponibles = estrellas ganadas − estrellas gastadas`. Sirven para el avatar, el marco y el color de fondo. Las estrellas totales del panel no bajan.
 
-El panel muestra el progreso y los saldos de puntos y estrellas. Desde ahí se entra en la tienda, las tareas y el ranking. El perfil se abre desde **Mi sesión → Mi perfil**.
+El panel muestra el progreso y los saldos. Desde ahí se entra en la tienda, las tareas y el ranking. El perfil se abre con **Mi perfil** en la barra superior.
 
 ## Tienda (`/recompensas/`)
 
@@ -93,7 +94,8 @@ Los títulos se equipan en la tienda o en el perfil. Las insignias se colecciona
 
 ### Ventajas en Diagramas de flujo
 
-- **Comodín de pista.** Muestra la pista del reto y no marca el intento como «con pista», así que no resta esa estrella. El botón **Pista** sigue restándola.
+- **Pista.** Cada reto ofrece una pista gratis, sin restar estrellas.
+- **Comodín de pista.** Revela una pista avanzada. Si la mochila está vacía, se puede canjear por 100 puntos de pista desde el reto. Ambas opciones conservan las estrellas.
 - **Escudo antifallo.** El primer fallo de **Comprobar** en ese intento no suma a los fallos. El siguiente fallo ya cuenta.
 - **Guía PRO.** Abre un esquema de cuatro patrones de TIC I: contador, acumulador, validación de entrada y bucle con centinela. Se abre desde la tienda, el panel y el juego.
 

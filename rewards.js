@@ -8,6 +8,7 @@ export const EVALUATION_PERIOD = {
 }
 
 const MAX_POINTS = 1000000
+export const HINT_COST = 100
 
 export const GRADE_BOOST = {
   id: 'nota-esfuerzo',
@@ -102,8 +103,9 @@ const CONSUMABLES = [
     kind: 'consumable',
     consumable: 'hint',
     title: 'Comodín de pista',
-    detail: 'Pide una pista en un reto de Diagramas de flujo sin perder una estrella.',
-    cost: 150,
+    detail: 'Desbloquea la pista avanzada de un reto de Diagramas de flujo. Se canjea con puntos de pista de Juegos extra.',
+    currency: 'hintPoints',
+    cost: HINT_COST,
     maxStack: 5
   },
   {
@@ -139,6 +141,8 @@ export const TITLE_IDS = TITLES.map(reward => reward.id)
 
 const REASONS = {
   saldo: 'No tienes puntos disponibles suficientes.',
+  'saldo-pista': 'No tienes suficientes puntos de pista. Gana 50 por cada reto de Juegos extra.',
+  'guardado-pista': 'No se pudo guardar el canje. Inténtalo de nuevo cuando se restablezca el guardado.',
   'ya-canjeada': 'Ya tienes esta recompensa.',
   'tope-evaluacion': 'Ya has canjeado el +0,5 en esta evaluación.',
   nivel: 'Todavía no alcanzas el nivel que pide este hito.',
@@ -162,6 +166,7 @@ export function rewardById(id) {
 export function emptyWallet() {
   return {
     spentPoints: 0,
+    spentHintPoints: 0,
     owned: [],
     equippedTitle: '',
     consumables: { hint: 0, shield: 0 },
@@ -204,6 +209,7 @@ export function normalizeWallet(input) {
   }
   return {
     spentPoints: whole(source.spentPoints, 0, MAX_POINTS),
+    spentHintPoints: whole(source.spentHintPoints, 0, MAX_POINTS),
     owned,
     equippedTitle: equipped,
     consumables: {
@@ -218,6 +224,7 @@ export function walletForCloud(wallet) {
   const clean = normalizeWallet(wallet)
   return {
     spentPoints: clean.spentPoints,
+    ...(clean.spentHintPoints ? { spentHintPoints: clean.spentHintPoints } : {}),
     owned: clean.owned,
     equippedTitle: clean.equippedTitle,
     consumables: { hint: clean.consumables.hint, shield: clean.consumables.shield }
@@ -228,8 +235,16 @@ export function availablePoints(xp, wallet) {
   return Math.max(0, whole(xp, 0, MAX_POINTS) - whole(wallet?.spentPoints, 0, MAX_POINTS))
 }
 
+export function availableHintPoints(hintPoints, wallet) {
+  const earned = Number(hintPoints)
+  return Number.isFinite(earned)
+    ? Math.max(0, Math.floor(earned) - whole(wallet?.spentHintPoints, 0, MAX_POINTS))
+    : 0
+}
+
 export function accountStanding({
-  gameXp = 0, gameStars = 0, taskXp = 0, taskStars = 0, spentPoints = 0, spentStars = 0
+  gameXp = 0, gameStars = 0, taskXp = 0, taskStars = 0, spentPoints = 0, spentStars = 0,
+  hintPoints = 0, spentHintPoints = 0
 } = {}) {
   const xp = whole(gameXp, 0, MAX_POINTS) + whole(taskXp, 0, MAX_POINTS)
   const stars = whole(gameStars, 0, 100000) + whole(taskStars, 0, 100000)
@@ -237,6 +252,8 @@ export function accountStanding({
     xp,
     stars,
     level: levelProgress(xp, stars),
+    hintPoints,
+    availableHintPoints: availableHintPoints(hintPoints, { spentHintPoints }),
     availablePoints: Math.max(0, xp - whole(spentPoints, 0, MAX_POINTS)),
     availableStars: Math.max(0, stars - whole(spentStars, 0, 100000))
   }
@@ -271,6 +288,12 @@ export function redeemReward(wallet, rewardId, context) {
   const current = normalizeWallet(wallet)
   const reward = rewardById(rewardId)
   if (!reward) return { ok: false, error: 'no-existe', wallet: current }
+  if (reward.currency === 'hintPoints') {
+    if (current.consumables.hint >= reward.maxStack) return { ok: false, error: 'tope', wallet: current }
+    const outcome = spendHintPoints(current, context.hintPoints)
+    if (outcome.ok) outcome.wallet.consumables.hint++
+    return outcome
+  }
   if (reward.unique && current.owned.includes(reward.id)) {
     return { ok: false, error: 'ya-canjeada', wallet: current }
   }
@@ -296,6 +319,22 @@ export function redeemReward(wallet, rewardId, context) {
     next.owned = [...next.owned, reward.id]
   }
   return { ok: true, wallet: normalizeWallet(next), claim: reward.kind === 'grade' ? next.claims.at(-1) : null }
+}
+
+function spendHintPoints(wallet, hintPoints) {
+  if (availableHintPoints(hintPoints, wallet) < HINT_COST || wallet.spentHintPoints + HINT_COST > MAX_POINTS) {
+    return { ok: false, error: 'saldo-pista', wallet }
+  }
+  return {
+    ok: true,
+    wallet: { ...wallet, spentHintPoints: wallet.spentHintPoints + HINT_COST }
+  }
+}
+
+export function useAdvancedHint(wallet, hintPoints) {
+  const current = normalizeWallet(wallet)
+  if (current.consumables.hint > 0) return consumeConsumable(current, 'hint')
+  return spendHintPoints(current, hintPoints)
 }
 
 export function equipTitle(wallet, titleId) {

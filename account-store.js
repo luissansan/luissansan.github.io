@@ -1,10 +1,10 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
-import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=caza-error'
+import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=salida-libre'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 import { toPublicEntry } from './ranking.js?v=perfil-nombre'
-import { accountStanding, emptyWallet, normalizeWallet, walletForCloud } from './rewards.js'
+import { accountStanding, emptyWallet, normalizeWallet, redeemReward, useAdvancedHint, walletForCloud } from './rewards.js?v=salida-libre'
 import { emptyTasks, normalizeTasks, taskBonus } from './tasks.js'
 
 export const LOCAL_NOTICE = 'Las reglas nuevas de Firestore todavía no están publicadas. Recompensas, tareas y perfil se guardan en este navegador hasta que se publiquen.'
@@ -42,6 +42,14 @@ function bundle(wallet, tasks, profile, presence) {
     tasks: normalizeTasks(tasks),
     profile: normalizeProfile(profile),
     presence: normalizePresence(presence)
+  }
+}
+
+function keepHintBalance(wallet, current) {
+  return {
+    ...wallet,
+    spentHintPoints: current.spentHintPoints,
+    consumables: { ...wallet.consumables, hint: current.consumables.hint }
   }
 }
 
@@ -105,10 +113,10 @@ export function createAccount({ preview = false, session = null, user = null } =
         || local.wallet.claims.length > 0 || local.tasks.claimed.length > 0
         || local.profile.spentStars > 0
       if (cloudEmpty && localBusy) {
-        await writeCloud(local)
+        const saved = await writeCloud(local)
         degraded = false
         notice = ''
-        return remember(local)
+        return remember(saved)
       }
       const gap = local.presence.accumulatedSeconds - cloud.presence.accumulatedSeconds
       if (gap > 0) {
@@ -128,16 +136,27 @@ export function createAccount({ preview = false, session = null, user = null } =
   }
 
   async function writeCloud(next) {
-    await session.writePlayerDoc(user, ['rewards', 'state'], walletForCloud(next.wallet))
+    const wallet = await writeWallet(next.wallet)
     await session.writePlayerDoc(user, ['tasks', 'state'], next.tasks)
     await session.writePlayerDoc(user, ['profile', 'state'], profileForCloud(next.profile))
-    for (const claim of next.wallet.claims) await session.createGradeClaim(user, claim)
+    return { ...next, wallet }
+  }
+
+  async function writeWallet(wallet) {
+    const saved = await session.updateRewardState(user, current => ({
+      ok: true, wallet: keepHintBalance(wallet, normalizeWallet(current))
+    }))
+    for (const claim of wallet.claims) await session.createGradeClaim(user, claim)
+    return saved.wallet
   }
 
   async function savePart(part, value) {
+    const wallet = part === 'wallet'
+      ? keepHintBalance(normalizeWallet(value), preview ? localState().wallet : state.wallet)
+      : state.wallet
     const next = {
       ...state,
-      wallet: part === 'wallet' ? normalizeWallet(value) : state.wallet,
+      wallet,
       tasks: part === 'tasks' ? normalizeTasks(value) : state.tasks,
       profile: part === 'profile' ? normalizeProfile(value) : state.profile,
       presence: part === 'presence' ? normalizePresence(value) : state.presence
@@ -146,7 +165,13 @@ export function createAccount({ preview = false, session = null, user = null } =
     if (preview || degraded || !session || !user) return state
     try {
       if (part === 'presence') await session.writePresence(user, state.presence)
-      else await writeCloud(state)
+      else if (part === 'wallet') {
+        const saved = await writeWallet(next.wallet)
+        return remember({ ...state, wallet: saved })
+      } else {
+        const data = part === 'profile' ? profileForCloud(next.profile) : next.tasks
+        await session.writePlayerDoc(user, [part, 'state'], data)
+      }
     } catch (error) {
       if (denied(error)) degrade(state)
       else {
@@ -155,6 +180,20 @@ export function createAccount({ preview = false, session = null, user = null } =
       }
     }
     return state
+  }
+
+  async function changeHint(useNow, hintPoints) {
+    const act = wallet => useNow ? useAdvancedHint(wallet, hintPoints) : redeemReward(wallet, 'pista', { hintPoints })
+    try {
+      const result = preview
+        ? act(localState().wallet)
+        : await session.updateRewardState(user, saved => act({ ...saved, claims: state.wallet.claims }))
+      remember({ ...state, wallet: result.wallet })
+      return result
+    } catch (error) {
+      if (denied(error)) notice = LOCAL_NOTICE
+      return { ok: false, error: 'guardado-pista', wallet: state.wallet }
+    }
   }
 
   return {
@@ -166,6 +205,8 @@ export function createAccount({ preview = false, session = null, user = null } =
     saveTasks: value => savePart('tasks', value),
     saveProfile: value => savePart('profile', value),
     savePresence: value => savePart('presence', value),
+    buyHint: hintPoints => changeHint(false, hintPoints),
+    useHint: hintPoints => changeHint(true, hintPoints),
     async loadDisplayName() {
       if (preview) return normalizeDisplayName(readLocal(key + ':name'))
       return normalizeDisplayName(await session.readDisplayName(user))
@@ -250,7 +291,8 @@ async function loadExtraDocuments(ctx) {
 
 export async function loadExtraSummary(ctx) {
   const documents = await loadExtraDocuments(ctx)
-  return aggregateTopics(TOPICS.filter(topic => topic.extra), documents).extra
+  const { extra, hintPoints } = aggregateTopics(TOPICS.filter(topic => topic.extra), documents)
+  return { ...extra, hintPoints }
 }
 
 export async function loadSummary(ctx) {
@@ -272,7 +314,9 @@ export function composeAccount(summary, tasks, wallet, profile) {
     taskXp: bonus.xp,
     taskStars: bonus.stars,
     spentPoints: wallet.spentPoints,
-    spentStars: profile.spentStars
+    spentStars: profile.spentStars,
+    hintPoints: summary.hintPoints,
+    spentHintPoints: wallet.spentHintPoints
   })
   return { summary, bonus, view, wallet, profile, tasks }
 }
