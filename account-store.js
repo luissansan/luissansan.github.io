@@ -1,9 +1,9 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
 import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=salida-libre'
-import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence } from './presence.js'
+import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence, normalizeSessionSeconds } from './presence.js?v=ranking-sesion'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
-import { toPublicEntry } from './ranking.js?v=perfil-nombre'
+import { toPublicEntry } from './ranking.js?v=ranking-sesion'
 import { accountStanding, emptyWallet, normalizeWallet, redeemReward, useAdvancedHint, walletForCloud } from './rewards.js?v=salida-libre'
 import { emptyTasks, normalizeTasks, taskBonus } from './tasks.js'
 
@@ -41,7 +41,7 @@ function bundle(wallet, tasks, profile, presence) {
     wallet: normalizeWallet(wallet),
     tasks: normalizeTasks(tasks),
     profile: normalizeProfile(profile),
-    presence: normalizePresence(presence)
+    presence: { ...normalizePresence(presence), sessionSeconds: normalizeSessionSeconds(presence?.sessionSeconds) }
   }
 }
 
@@ -113,17 +113,17 @@ export function createAccount({ preview = false, session = null, user = null } =
         || local.wallet.claims.length > 0 || local.tasks.claimed.length > 0
         || local.profile.spentStars > 0
       if (cloudEmpty && localBusy) {
-        const saved = await writeCloud(local)
+        const saved = await writeCloud({ ...local, presence: cloud.presence })
         degraded = false
         notice = ''
         return remember(saved)
       }
       const gap = local.presence.accumulatedSeconds - cloud.presence.accumulatedSeconds
       if (gap > 0) {
-        cloud.presence = normalizePresence({
+        Object.assign(cloud.presence, normalizePresence({
           accumulatedSeconds: cloud.presence.accumulatedSeconds + Math.min(gap, MAX_SEGMENT_SECONDS),
           lastMark: 'exit'
-        })
+        }))
         await session.writePresence(user, cloud.presence)
       }
       degraded = false
@@ -158,14 +158,12 @@ export function createAccount({ preview = false, session = null, user = null } =
       ...state,
       wallet,
       tasks: part === 'tasks' ? normalizeTasks(value) : state.tasks,
-      profile: part === 'profile' ? normalizeProfile(value) : state.profile,
-      presence: part === 'presence' ? normalizePresence(value) : state.presence
+      profile: part === 'profile' ? normalizeProfile(value) : state.profile
     }
     remember(next)
     if (preview || degraded || !session || !user) return state
     try {
-      if (part === 'presence') await session.writePresence(user, state.presence)
-      else if (part === 'wallet') {
+      if (part === 'wallet') {
         const saved = await writeWallet(next.wallet)
         return remember({ ...state, wallet: saved })
       } else {
@@ -204,7 +202,6 @@ export function createAccount({ preview = false, session = null, user = null } =
     saveWallet: value => savePart('wallet', value),
     saveTasks: value => savePart('tasks', value),
     saveProfile: value => savePart('profile', value),
-    savePresence: value => savePart('presence', value),
     buyHint: hintPoints => changeHint(false, hintPoints),
     useHint: hintPoints => changeHint(true, hintPoints),
     async loadDisplayName() {

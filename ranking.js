@@ -1,12 +1,13 @@
 import { BACKGROUNDS, FRAMES, resolveAvatarId } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
+import { normalizeSessionSeconds } from './presence.js?v=ranking-sesion'
 import { TITLE_IDS } from './rewards.js'
 
 // La etiqueta ALU- se muestra cuando el alumno aún no ha elegido un nombre.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ234567'
 const ALIAS_PATTERN = /^ALU-[A-HJ-NP-Z2-7]{4}$/
 
-export const PUBLIC_FIELDS = ['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars']
+export const PUBLIC_FIELDS = ['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars', 'sessionSeconds']
 
 export const SAMPLE_CLASS = [
   { alias: 'ALU-K4M2', avatar: 'barba', frame: 'doble', background: 'vinoteca', title: 'maestro', level: 6, stars: 22, accumulatedSeconds: 99999 },
@@ -51,7 +52,8 @@ export function toPublicEntry(source = {}, uid = '') {
     background: known(BACKGROUNDS, source.background, 'marino'),
     title,
     level: whole(source.level, 1, 30),
-    stars: whole(source.stars, 0, 500)
+    stars: whole(source.stars, 0, 500),
+    sessionSeconds: normalizeSessionSeconds(source.sessionSeconds)
   }
 }
 
@@ -65,6 +67,7 @@ export function rankEntries(entries) {
   }).sort((left, right) => {
     if (right.level !== left.level) return right.level - left.level
     if (right.stars !== left.stars) return right.stars - left.stars
+    if (left.sessionSeconds !== right.sessionSeconds) return left.sessionSeconds - right.sessionSeconds
     return left.alias.localeCompare(right.alias, 'es')
-  })
+  }).map(({ sessionSeconds: _, ...visible }) => visible)
 }

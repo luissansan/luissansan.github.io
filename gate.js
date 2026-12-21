@@ -1,13 +1,25 @@
-import { connect } from './cloud.js?v=salida-libre'
+import { connect } from './cloud.js?v=ranking-sesion'
 import { firebaseConfig } from './firebase-config.js'
 import { el, installSessionMenu } from './present.js?v=barra-v2'
+import { trackSession } from './presence-client.js?v=ranking-sesion'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
-export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
+export function startSession({ get, conceal, onUser, onAuthorized }) {
   let session
   let account = null
   let authVersion = 0
   let signingOut = false
+  let tracking
+
+  function waitForPresence(work) {
+    return Promise.race([work, new Promise(resolve => setTimeout(resolve, 1200))])
+  }
+
+  async function authorize(user, version, openedAt) {
+    tracking = trackSession(session, user, openedAt)
+    await waitForPresence(tracking.ready)
+    if (version === authVersion) await onAuthorized(user, session, () => version === authVersion)
+  }
 
   function showGate(title, copy, options = '') {
     conceal()
@@ -78,7 +90,7 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
     get('gate-logout').onclick = logout
   }
 
-  function passwordSetupGate(user, version) {
+  function passwordSetupGate(user, version, openedAt) {
     showGate('Elige tu nueva contraseña', 'Usa al menos ocho caracteres. La necesitarás la próxima vez que entres.',
       '<form class="auth-form" id="password-setup"><div class="input-field">' +
       '<input id="new-password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required>' +
@@ -105,7 +117,7 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
       try {
         await session.completePasswordSetup(user, password)
         if (version !== authVersion) return
-        await onAuthorized(user, session, () => version === authVersion)
+        await authorize(user, version, openedAt)
       } catch (error) {
         if (version !== authVersion) return
         button.disabled = false
@@ -128,6 +140,12 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
       session = await connect(firebaseConfig)
       session.observe(async user => {
         const version = ++authVersion
+        const openedAt = Date.now()
+        if (tracking) {
+          if (!user || account?.uid !== user.uid) tracking.close()
+          else tracking.dispose()
+          tracking = undefined
+        }
         account = user
         onUser(user, version)
         get('profile').textContent = SESSION_LABEL
@@ -141,8 +159,8 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
         try {
           const needsPassword = await session.checkEnrollment(user)
           if (version !== authVersion) return
-          if (needsPassword) return passwordSetupGate(user, version)
-          await onAuthorized(user, session, () => version === authVersion)
+          if (needsPassword) return passwordSetupGate(user, version, openedAt)
+          await authorize(user, version, openedAt)
         } catch (error) {
           if (version !== authVersion) return
           showAccessError(error)
@@ -159,13 +177,12 @@ export function startSession({ get, conceal, onUser, onAuthorized, onLogout }) {
     signingOut = true
     retryLogout.hidden = true
     dialog.close()
+    const user = account
     try {
-      await Promise.race([
-        Promise.resolve(onLogout?.()),
-        new Promise(resolve => setTimeout(resolve, 1200))
-      ])
+      if (tracking) await waitForPresence(tracking.close())
       await session.signOut()
     } catch {
+      if (user && user === account && tracking) tracking = trackSession(session, user)
       profileDetail.textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
       retryLogout.hidden = false
       dialog.showModal()

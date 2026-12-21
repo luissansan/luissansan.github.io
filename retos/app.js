@@ -1,6 +1,5 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-libre'
-import { openPage } from '../boot.js?v=salida-libre'
-import { trackPresence } from '../presence-client.js'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=ranking-sesion'
+import { openPage } from '../boot.js?v=ranking-sesion'
 import { el, meter, pageHero } from '../present.js?v=barra-v2'
 import { formatCount } from '../progress.js?v=salida-libre'
 import { TASKS, claimTask, taskReason, taskSnapshot } from '../tasks.js'
@@ -109,7 +108,6 @@ openPage({
     })
 
     paint()
-    trackPresence(ctx.account, ctx.stored.presence)
     publishStanding(ctx, model)
   }
 })

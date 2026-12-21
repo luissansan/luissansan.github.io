@@ -1,5 +1,4 @@
-import { createAccount } from './account-store.js?v=salida-libre'
-import { flushPresence } from './presence-client.js'
+import { createAccount } from './account-store.js?v=ranking-sesion'
 import { installSessionMenu } from './present.js?v=barra-v2'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
@@ -18,16 +17,10 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=salida-libre').then(({ startSession }) => startSession({
+  return import('./gate.js?v=ranking-sesion').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},
-    async onLogout() {
-      await Promise.race([
-        flushPresence(),
-        new Promise(resolve => setTimeout(resolve, 1200))
-      ])
-    },
     async onAuthorized(user, session, isCurrent) {
       try {
         const account = createAccount({ preview: false, session, user })
@@ -48,10 +41,7 @@ function wirePreview(get) {
   get('profile').textContent = SESSION_LABEL
   get('profile-detail').textContent = SESSION_DETAIL
   installSessionMenu(get, true)
-  get('logout').onclick = async () => {
-    await flushPresence()
-    location.href = '/'
-  }
+  get('logout').onclick = () => { location.href = '/' }
 }
 
 function showFailure(get, conceal) {

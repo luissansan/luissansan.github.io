@@ -56,7 +56,7 @@ Los juegos con `extra: true` comparten el máximo de 10 ★ y 200 XP. Cada reto 
 
 ### Comprobar el nivel y la vista local
 
-`npm test` comprueba la fórmula del nivel, la conservación de las marcas anteriores, el máximo de 45 estrellas y 4.500 XP, y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el ranking (nivel y después estrellas, sin tiempo) y el registro de tiempo en segundo plano. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
+`npm test` comprueba la fórmula del nivel, la conservación de las marcas anteriores, el máximo de 45 estrellas y 4.500 XP, y la lógica de recompensas: saldo disponible, canje sin duplicar, título equipado, comodín y escudo, el +0,5 con su tope, tareas que no se reclaman dos veces, estrellas del perfil, el orden del ranking y el cierre y recuperación de sesiones. También comprueba que la XP, las estrellas totales y el nivel no bajan al gastar.
 
 En `localhost` o `127.0.0.1` estas vistas no piden sesión. No se activan en GitHub Pages, no contienen alumnado real y no desactivan Firebase en el acceso normal.
 
@@ -124,13 +124,13 @@ El perfil agrupa el aspecto, los títulos y las insignias. Con **Editar nombre**
 
 ## Ranking (`/ranking/`)
 
-La clase se ordena por nivel descendente y, a igual nivel, por estrellas totales descendentes. Cada fila muestra el nombre visible elegido por el alumno, el alias `ALU-XXXX`, el avatar, el nivel, las estrellas y el título equipado. El nombre se guarda en `leaderboardNames/{uid}` para que las actualizaciones de puntuación de `leaderboard/{uid}` lo conserven.
+La clase se ordena por nivel y estrellas totales descendentes, tiempo de sesión ascendente y alias alfabético en español. Cada fila muestra el nombre visible elegido por el alumno, el alias `ALU-XXXX`, el avatar, el nivel, las estrellas y el título equipado. El nombre se guarda en `leaderboardNames/{uid}` para que las actualizaciones de puntuación de `leaderboard/{uid}` lo conserven.
 
 Las cuentas autorizadas del aula pueden consultar el ranking e identificar cada fila por su alias. Cada cuenta puede cambiar únicamente su propio nombre y su propia fila. Arriba se recuerda cerrar la sesión antes de cerrar el navegador.
 
 ## Tiempo de uso
 
-`presence.js` suma segundos en segundo plano: al entrar, al salir, al ocultar la pestaña y en `pagehide` / `beforeunload`. El documento es `players/{uid}/presence/state` (`accumulatedSeconds`, `lastMark`, `markAt`). Cada escritura puede sumar como mucho 12 horas y el total tiene un tope de diez años. No se muestra en ninguna pantalla y no se usa en el ranking.
+El desempate usa `sessionSeconds` en `players/{uid}/presence/state`. Empieza en cero y conserva `accumulatedSeconds` como dato histórico. La autorización inicia el reloj; navegar en la misma pestaña conserva el inicio y los segundos ya sumados. Al cerrar sesión o salir de la página se registra el tramo pendiente, con un máximo de cinco horas por sesión. Una marca por minuto y una copia local permiten recuperar la última actividad conocida si la pestaña desaparece sin completar el guardado. Solo el total viaja en `leaderboard/{uid}` y queda fuera de las filas visibles.
 
 ## Publicar las reglas
 
@@ -138,6 +138,6 @@ Las cuentas autorizadas del aula pueden consultar el ranking e identificar cada 
 2. Entra en **Firestore → Reglas**.
 3. Sustituye el contenido por el de `firestore.rules` y pulsa **Publicar**.
 
-Hasta ese momento la web sigue abriendo. El progreso de Diagramas de flujo usa las reglas que ya estaban. Las recompensas, las tareas, el perfil, el ranking y el tiempo, si las reglas nuevas aún no están publicadas, se guardan en el navegador y la página lo avisa. Cuando se publican, la próxima visita copia ese respaldo a la cuenta si la cuenta todavía está vacía.
+Hasta ese momento la web sigue abriendo. El progreso de Diagramas de flujo usa las reglas que ya estaban. La web puede guardar recompensas, tareas y perfil en el navegador si Firestore los deniega. El nuevo desempate usa las marcas confirmadas por Firestore una vez publicadas sus reglas.
 
 Las reglas de `gameProgress/circuito` no cambian: el documento sigue teniendo solo `levels` y la mejor marca no baja.
