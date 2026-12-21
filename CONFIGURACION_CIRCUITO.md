@@ -128,6 +128,10 @@ La clase se ordena por nivel y estrellas totales descendentes, tiempo de sesión
 
 Las cuentas autorizadas del aula pueden consultar el ranking e identificar cada fila por su alias. Cada cuenta puede cambiar únicamente su propio nombre y su propia fila. Arriba se recuerda cerrar la sesión antes de cerrar el navegador.
 
+Firestore comprueba que el tiempo de cada fila coincida con el de la cuenta en `players/{uid}/presence/state`. Si todavía falta el documento o el campo, el valor es cero. El cierre puede guardar presencia y ranking en una misma transacción.
+
+Para comprobar estas reglas en el emulador local, ejecuta `npm ci` y luego `npx firebase-tools emulators:exec --project demo-circuito --only firestore --config firestore.emulator.json 'npm run test:rules'`.
+
 ## Tiempo de uso
 
 El desempate usa `sessionSeconds` en `players/{uid}/presence/state`. Empieza en cero y conserva `accumulatedSeconds` como dato histórico. La autorización inicia el reloj; navegar en la misma pestaña conserva el inicio y los segundos ya sumados. Al cerrar sesión o salir de la página se registra el tramo pendiente, con un máximo de cinco horas por sesión. Una marca por minuto y una copia local permiten recuperar la última actividad conocida si la pestaña desaparece sin completar el guardado. Solo el total viaja en `leaderboard/{uid}` y queda fuera de las filas visibles.

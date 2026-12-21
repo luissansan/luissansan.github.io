@@ -218,7 +218,12 @@ service cloud.firestore {
               && (added + oldCredit) * 1000 <= elapsed))));
     }
 
-    function validBoard() {
+    function boardSessionSeconds(uid) {
+      let presence = /databases/$(database)/documents/players/$(uid)/presence/state;
+      return existsAfter(presence) ? getAfter(presence).data.get('sessionSeconds', 0) : 0;
+    }
+
+    function validBoard(uid) {
       let data = request.resource.data;
       return data.keys().hasOnly(['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars', 'sessionSeconds'])
         && data.alias is string
@@ -229,7 +234,8 @@ service cloud.firestore {
         && data.title in ['', 'aprendiz', 'arquitecto', 'maestro']
         && intBetween(data.level, 1, 30)
         && intBetween(data.stars, 0, 500)
-        && intBetween(data.get('sessionSeconds', 0), 0, 315360000);
+        && intBetween(data.get('sessionSeconds', 0), 0, 315360000)
+        && data.get('sessionSeconds', 0) == boardSessionSeconds(uid);
     }
 
     function validDisplayName() {
@@ -371,7 +377,7 @@ service cloud.firestore {
 
     match /leaderboard/{uid} {
       allow get, list: if enrolled();
-      allow create, update: if enrolled() && request.auth.uid == uid && validBoard();
+      allow create, update: if enrolled() && request.auth.uid == uid && validBoard(uid);
     }
 
     match /leaderboardNames/{uid} {
