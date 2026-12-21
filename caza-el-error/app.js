@@ -1,6 +1,6 @@
 import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=salida-15'
-import { el } from '../present.js?v=barra-v2'
+import { openPage } from '../boot.js?v=barra-v3'
+import { el } from '../present.js?v=barra-v3'
 import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=salida-15'
 import { challenges } from './challenges.js'
 import { checkCorrection, simulate } from './engine.js'
@@ -277,7 +277,6 @@ openPage({
     saving = false
     get('gate').hidden = true
     get('caza-game').hidden = false
-    get('profile').hidden = false
     if (ctx.preview) {
       document.querySelectorAll('.brand, .header-back').forEach(link => { link.href = '/?vista=panel' })
     }
