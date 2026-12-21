@@ -1,8 +1,8 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=ranking-sesion'
-import { openPage } from '../boot.js?v=ranking-sesion'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
+import { openPage } from '../boot.js?v=salida-15'
 import { openGuide } from '../guide-pro.js'
 import { el, formatWhen, meter, pageHero } from '../present.js?v=barra-v2'
-import { formatCount } from '../progress.js?v=salida-libre'
+import { formatCount } from '../progress.js?v=salida-15'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, REWARDS, equipTitle, gradeChecks, ownsGuide, reasonText,
   redeemReward
