@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a10">
+  <title>Salida libre · Circuito</title>
+  <link rel="icon" href="/icon.svg?v=recompensas">
+  <link rel="stylesheet" href="/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css?v=barra-v2">
+  <link rel="stylesheet" href="/salida-libre/salida.css">
+  <script type="module" src="/salida-libre/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir a los retos</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Circuito, inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
+        <span>Circuito<span class="brand-dot">.</span></span>
+      </a>
+      <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
+      <div class="header-actions">
+        <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
+        <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
+      </div>
+    </div>
+  </header>
+
+
+  <main class="shell" id="main">
+    <div class="page-stack">
+      <section class="page-hero card-panel" aria-labelledby="salida-title">
+        <p class="eyebrow"><span class="beacon" aria-hidden="true"></span> JUEGOS EXTRA · VOLUNTARIO</p>
+        <h1 id="salida-title">Salida <span class="salida-accent">libre.</span></h1>
+        <p>Despeja el carril marcado y lleva la bola hasta la salida de la derecha.</p>
+      </section>
+
+      <section id="gate" class="gate card-panel" aria-live="polite">
+        <div class="gate-intro">
+          <span class="gate-mark" aria-hidden="true">↳</span>
+          <h2>Cargando los retos…</h2>
+        </div>
+      </section>
+
+      <div id="salida-game" class="salida-layout" hidden>
+        <aside class="card-panel salida-card salida-route" aria-labelledby="route-title">
+          <h2 id="route-title">Ruta de retos</h2>
+          <p id="salida-progress-text" class="topic-copy"></p>
+          <progress id="salida-progress" class="level-bar" aria-label="Retos completados"></progress>
+          <ol id="salida-levels" class="salida-levels"></ol>
+        </aside>
+
+        <section class="card-panel salida-card salida-mission" aria-labelledby="puzzle-title">
+          <div class="salida-play">
+            <header>
+              <p class="eyebrow" id="puzzle-stage"></p>
+              <h2 id="puzzle-title" tabindex="-1"></h2>
+            </header>
+            <div class="salida-moves">
+              <strong>Movimientos <span id="move-count">0</span></strong>
+              <span>Mínimo <span id="move-minimum"></span></span>
+            </div>
+            <div class="salida-board" id="board" role="group" aria-label="Tablero de seis por seis" aria-describedby="board-help">
+              <span class="salida-exit" aria-label="Salida en la tercera fila" role="img">›</span>
+              <div id="pieces"></div>
+            </div>
+          </div>
+          <div class="salida-actions">
+            <p class="topic-copy" id="board-help">Arrastra una pieza por su eje. Con el teclado, selecciónala con Tab y usa las flechas. Cada deslizamiento cuenta como un movimiento, aunque recorra varias casillas.</p>
+            <div class="salida-controls">
+              <button type="button" class="btn outlined button" id="undo">Deshacer</button>
+              <button type="button" class="btn outlined button" id="restart">Reiniciar reto</button>
+            </div>
+            <p class="salida-status" id="salida-status" tabindex="-1" role="status"></p>
+            <button type="button" class="btn outlined button" id="retry-save" hidden>Volver a guardar</button>
+            <button type="button" class="btn filled button primary" id="next-puzzle" hidden>Siguiente reto →</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><span>Salida libre</span></div></footer>
+
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-body">
+      <form method="dialog"><button class="btn-flat close" type="submit" aria-label="Cerrar">×</button></form>
+      <h2 id="profile-title">Tu sesión</h2>
+      <p id="profile-detail"></p>
+      <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
+    </div>
+  </dialog>
+  <noscript><p class="shell">Activa JavaScript para jugar a Salida libre.</p></noscript>
+</body>
+</html>
