@@ -1,10 +1,10 @@
 import { createAccount } from './account-store.js?v=salida-15'
-import { installSessionMenu } from './present.js?v=barra-v2'
-import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
+import { installHeaderNav } from './present.js?v=barra-v3'
+import { isLocalPreview } from './preview.js?v=barra-v3'
 
 export function openPage({ vista, get, conceal, run }) {
   if (isLocalPreview(vista)) {
-    wirePreview(get)
+    installHeaderNav(get, true)
     const account = createAccount({ preview: true })
     return account.load().then(stored => run({
       preview: true,
@@ -17,7 +17,7 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=ranking-sesion').then(({ startSession }) => startSession({
+  return import('./gate.js?v=barra-v3').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},
@@ -34,14 +34,6 @@ export function openPage({ vista, get, conceal, run }) {
       }
     }
   }))
-}
-
-function wirePreview(get) {
-  get('profile').hidden = false
-  get('profile').textContent = SESSION_LABEL
-  get('profile-detail').textContent = SESSION_DETAIL
-  installSessionMenu(get, true)
-  get('logout').onclick = () => { location.href = '/' }
 }
 
 function showFailure(get, conceal) {

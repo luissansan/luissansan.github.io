@@ -1,8 +1,8 @@
 import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=salida-15'
-import { openPage } from './boot.js?v=salida-15'
+import { openPage } from './boot.js?v=barra-v3'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
-import { el, meter, portrait } from './present.js?v=barra-v2'
+import { el, meter } from './present.js?v=barra-v3'
 import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=salida-15'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
@@ -121,8 +121,6 @@ function reveal(model, account, preview) {
   showAccess(false)
   get('gate').hidden = true
   get('dashboard').hidden = false
-  get('profile').hidden = false
-  get('session-portrait').replaceChildren(portrait(model.profile, true))
   paint(model.view, model.summary.games, preview)
   paintAccount(model, account)
 }

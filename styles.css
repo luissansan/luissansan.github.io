@@ -72,8 +72,10 @@ body :is(button, a, input, select, [tabindex]):focus-visible {
 .header-actions, .header-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .header-actions { justify-content: flex-end; margin-left: auto; }
 .header-actions :is(.btn, .btn-flat) { min-height: 40px; font-size: 13px; font-weight: 650; }
-.header-nav:has(.profile-button[hidden]) .header-account { display: none; }
+.header-nav .btn { white-space: nowrap; }
 .header-nav .btn[aria-current="page"] { color: var(--ink); border-color: var(--blue); }
+.header-notice { margin-block: 0; padding-block-end: 10px; color: var(--rose); text-align: right; }
+.header-notice:empty { display: none; }
 .header-back { margin: 0; display: inline-flex; align-items: center; flex: none; text-decoration: none; white-space: nowrap; }
 .back-short { display: none; }
 a.btn, a.topic-card { text-decoration: none; }
@@ -394,8 +396,9 @@ dialog::backdrop { background: #080a14d6; }
   .shell { width: calc(100% - 26px); }
   .topbar-inner { flex-wrap: wrap; gap: 6px 12px; min-height: 62px; padding-block: 8px; }
   .header-actions { display: contents; }
-  .header-actions > :is(.header-back, .header-guide) { margin-left: auto; }
+  .header-actions > .header-back { margin-left: auto; }
   .header-nav { flex: 1 1 100%; gap: 6px; min-width: 0; }
+  .header-notice { text-align: left; }
   .header-actions :is(.btn, .btn-flat) { font-size: 12px; }
   .workspace, .play-column, .mission, .board, .graph-board, .graph-scroll { min-width: 0; max-width: 100%; }
   .dashboard { margin-top: 16px; }

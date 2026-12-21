@@ -1,10 +1,10 @@
 import { connect } from './cloud.js?v=ranking-sesion'
 import { firebaseConfig } from './firebase-config.js'
-import { el, installSessionMenu } from './present.js?v=barra-v2'
+import { installHeaderNav } from './present.js?v=barra-v3'
 import { trackSession } from './presence-client.js?v=ranking-sesion'
-import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 
 export function startSession({ get, conceal, onUser, onAuthorized }) {
+  const { logout: headerLogout, logoutNotice, setSignedIn } = installHeaderNav(get)
   let session
   let account = null
   let authVersion = 0
@@ -23,7 +23,6 @@ export function startSession({ get, conceal, onUser, onAuthorized }) {
 
   function showGate(title, copy, options = '') {
     conceal()
-    get('profile').hidden = !account
     const gate = get('gate')
     gate.hidden = false
     gate.innerHTML = '<div class="gate-intro"><span class="gate-mark" aria-hidden="true">↳</span><h2>' +
@@ -148,9 +147,7 @@ export function startSession({ get, conceal, onUser, onAuthorized }) {
         }
         account = user
         onUser(user, version)
-        get('profile').textContent = SESSION_LABEL
-        profileDetail.textContent = user ? SESSION_DETAIL : ''
-        retryLogout.hidden = true
+        setSignedIn(Boolean(user))
         if (!user) {
           loginGate()
           return
@@ -173,33 +170,28 @@ export function startSession({ get, conceal, onUser, onAuthorized }) {
   }
 
   async function logout() {
-    if (signingOut) return
+    if (signingOut || !account) return
     signingOut = true
-    retryLogout.hidden = true
-    dialog.close()
     const user = account
+    const gateLogout = get('gate-logout')
+    headerLogout.disabled = true
+    if (gateLogout) gateLogout.disabled = true
+    logoutNotice.textContent = ''
     try {
       if (tracking) await waitForPresence(tracking.close())
       await session.signOut()
     } catch {
-      if (user && user === account && tracking) tracking = trackSession(session, user)
-      profileDetail.textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
-      retryLogout.hidden = false
-      dialog.showModal()
-      retryLogout.focus()
+      if (user !== account) return
+      if (tracking) tracking = trackSession(session, user)
+      logoutNotice.textContent = 'La sesión sigue abierta. Intenta cerrarla de nuevo.'
     } finally {
       signingOut = false
+      headerLogout.disabled = false
+      if (gateLogout) gateLogout.disabled = false
+      if (logoutNotice.textContent) headerLogout.focus()
     }
   }
 
-  installSessionMenu(get)
-  const dialog = get('profile-dialog')
-  const profileDetail = get('profile-detail')
-  const retryLogout = el('button', 'btn outlined button secondary', 'Cerrar sesión')
-  retryLogout.type = 'button'
-  retryLogout.hidden = true
-  retryLogout.onclick = logout
-  profileDetail.after(retryLogout)
-  get('logout').onclick = logout
+  headerLogout.onclick = logout
   return initializeAuth()
 }
