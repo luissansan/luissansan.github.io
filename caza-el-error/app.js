@@ -1,7 +1,7 @@
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=caza-error'
-import { openPage } from '../boot.js?v=caza-error'
+import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-libre'
+import { openPage } from '../boot.js?v=salida-libre'
 import { el } from '../present.js?v=barra-v2'
-import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT } from '../progress.js?v=caza-error'
+import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=salida-libre'
 import { challenges } from './challenges.js'
 import { checkCorrection, simulate } from './engine.js'
 
@@ -234,7 +234,9 @@ async function check() {
     return
   }
   const done = completionCount() === challenges.length ? 'Ruta completada.' : 'Reto superado.'
-  const reward = earned ? ' +1 ★ y ' + topic.xpPerStar + ' XP en este juego.' : ''
+  const reward = earned
+    ? ' +1 ★ y ' + topic.xpPerStar + ' XP en este juego. +' + HINT_POINTS_PER_EXTRA_CHALLENGE + ' puntos de pista.'
+    : ''
   feedback(done + reward + ' ' + challenges[active].explanation, 'pass', true)
   if (!ctx.preview) {
     const summary = await loadSummary(ctx).catch(() => null)
