@@ -1,9 +1,9 @@
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=ranking-sesion'
-import { openPage } from '../boot.js?v=ranking-sesion'
+import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-15'
+import { openPage } from '../boot.js?v=salida-15'
 import { el } from '../present.js?v=barra-v2'
-import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=salida-libre'
+import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=salida-15'
 import { BOARD_SIZE, moveLimits, reachedExit, slide } from './engine.js'
-import { puzzles } from './puzzles.js'
+import { puzzles } from './puzzles.js?v=salida-15'
 
 const get = id => document.getElementById(id)
 const board = get('board')
@@ -83,6 +83,10 @@ function openPuzzle(index, focus = false) {
   get('puzzle-title').textContent = puzzle.title
   get('puzzle-stage').textContent = 'RETO ' + (index + 1) + ' / ' + puzzles.length + ' · ' + puzzle.stage
   get('move-minimum').textContent = String(puzzle.minimum)
+  const strategy = get('strategy')
+  strategy.open = false
+  strategy.hidden = !puzzle.hint
+  get('strategy-text').textContent = puzzle.hint ?? ''
   controls.replaceChildren(...pieces.map((piece, i) => {
     const node = button(i === 0 ? '' : String.fromCharCode(64 + i), i === 0 ? 'salida-piece salida-ball' : 'salida-piece')
     node.dataset.piece = i
