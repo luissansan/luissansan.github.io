@@ -1,9 +1,9 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=ranking-sesion'
-import { openPage } from './boot.js?v=ranking-sesion'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=salida-15'
+import { openPage } from './boot.js?v=salida-15'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
 import { el, meter, portrait } from './present.js?v=barra-v2'
-import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=salida-libre'
+import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=salida-15'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
 

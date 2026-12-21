@@ -37,8 +37,8 @@ export const SALIDA_LIBRE = {
   href: '/salida-libre/',
   preview: 'salida-libre',
   extra: true,
-  challenges: 10,
-  maxStars: 10,
+  challenges: 15,
+  maxStars: 15,
   scores: [1],
   xpPerStar: EXTRA_XP_PER_STAR,
   xpFrom: 'stars'

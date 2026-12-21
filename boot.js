@@ -1,4 +1,4 @@
-import { createAccount } from './account-store.js?v=ranking-sesion'
+import { createAccount } from './account-store.js?v=salida-15'
 import { installSessionMenu } from './present.js?v=barra-v2'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
 

@@ -11,20 +11,37 @@ const filled = (count, mark) => ({ levels: Object.fromEntries(Array.from({ lengt
 
 test('se ganan 50 puntos de pista por reto extra incluso al llegar al tope de XP y estrellas', () => {
   const summary = aggregateTopics(TOPICS, {
-    circuito: filled(15, 3), 'caza-error': filled(10, 1), 'salida-libre': filled(10, 1)
+    circuito: filled(15, 3), 'caza-error': filled(10, 1), 'salida-libre': filled(15, 1)
   })
-  assert.equal(summary.hintPoints, 1000)
+  assert.equal(summary.hintPoints, 1250)
   assert.deepEqual(summary.extra, { stars: 10, xp: 200 })
   assert.equal(summary.xp, 4700)
   assert.equal(summary.stars, 55)
   const future = { ...TOPICS.find(topic => topic.id === 'salida-libre'), id: 'otro-extra' }
   assert.equal(aggregateTopics([...TOPICS, future], {
-    'caza-error': filled(10, 1), 'salida-libre': filled(10, 1), 'otro-extra': filled(3, 1)
-  }).hintPoints, 1150)
+    'caza-error': filled(10, 1), 'salida-libre': filled(15, 1), 'otro-extra': filled(3, 1)
+  }).hintPoints, 1400)
   assert.equal(aggregateTopics(TOPICS, { circuito: filled(15, 3) }).hintPoints, 0)
   assert.equal(aggregateTopics(TOPICS, {
     'salida-libre': { levels: { l1: 1, l3: 1 } }
   }).hintPoints, 50)
+})
+
+test('cada reto del 11 al 15 de Salida libre suma una estrella del juego y 50 puntos de pista', () => {
+  const withSalida = completed => aggregateTopics(TOPICS, { 'salida-libre': filled(completed, 1) })
+  let previous = withSalida(10)
+  for (let completed = 11; completed <= 15; completed++) {
+    const current = withSalida(completed)
+    const game = current.games.find(({ id }) => id === 'salida-libre')
+    assert.equal(game.completed, completed)
+    assert.equal(game.stars, completed)
+    assert.equal(current.hintPoints - previous.hintPoints, 50)
+    assert.deepEqual(current.extra, { stars: 10, xp: 200 })
+    assert.equal(current.stars, previous.stars)
+    assert.equal(current.xp, previous.xp)
+    previous = current
+  }
+  assert.equal(previous.hintPoints, 750)
 })
 
 test('la cuenta antigua conserva su mochila y saldo de XP y empieza con cero puntos de pista gastados', () => {
