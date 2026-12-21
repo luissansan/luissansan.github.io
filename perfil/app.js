@@ -1,10 +1,10 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=salida-15'
+import { openPage } from '../boot.js?v=barra-v3'
 import {
   AVATARS, BACKGROUNDS, FRAMES, buyCosmetic, cosmeticReason
 } from '../cosmetics.js'
 import { MAX_DISPLAY_NAME, normalizeDisplayName } from '../display-name.js'
-import { el, meter, portrait, titleName } from '../present.js?v=barra-v2'
+import { el, meter, portrait, titleName } from '../present.js?v=barra-v3'
 import { formatCount } from '../progress.js?v=salida-15'
 import { anonymousAlias } from '../ranking.js?v=ranking-sesion'
 import { REWARDS, equipTitle, reasonText, redeemReward } from '../rewards.js?v=salida-libre'
