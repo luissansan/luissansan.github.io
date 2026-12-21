@@ -1,5 +1,5 @@
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-libre'
-import { openPage } from '../boot.js?v=salida-libre'
+import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=ranking-sesion'
+import { openPage } from '../boot.js?v=ranking-sesion'
 import { el } from '../present.js?v=barra-v2'
 import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=salida-libre'
 import { BOARD_SIZE, moveLimits, reachedExit, slide } from './engine.js'
