@@ -1,9 +1,8 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=salida-libre'
-import { openPage } from './boot.js?v=salida-libre'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=ranking-sesion'
+import { openPage } from './boot.js?v=ranking-sesion'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
 import { el, meter, portrait } from './present.js?v=barra-v2'
-import { trackPresence } from './presence-client.js'
 import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=salida-libre'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
@@ -142,7 +141,6 @@ openPage({
     const model = composeAccount(summary, ctx.stored.tasks, ctx.stored.wallet, ctx.stored.profile)
     if (ctx.isCurrent && !ctx.isCurrent()) return
     reveal(model, ctx.account, ctx.preview)
-    trackPresence(ctx.account, ctx.stored.presence)
     publishStanding(ctx, model)
   }
 })

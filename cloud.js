@@ -7,6 +7,7 @@ import {
   collection, doc, getDocFromServer, getDocs, getFirestore, runTransaction, serverTimestamp, setDoc
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 import { walletForCloud } from './rewards.js?v=salida-libre'
+import { nextSessionPresence, normalizeSessionPresence, normalizeSessionSeconds } from './presence.js?v=ranking-sesion'
 
 export async function connect(config) {
   const app = initializeApp(config)
@@ -18,6 +19,8 @@ export async function connect(config) {
   const gameDocument = (user, gameId) => doc(db, 'players', user.uid, 'gameProgress', gameId)
   const activationDocument = user => doc(db, 'passwordActivations', user.uid)
   const displayNameDocument = user => doc(db, 'leaderboardNames', user.uid)
+  const presenceDocument = user => doc(db, 'players', user.uid, 'presence', 'state')
+  const boardDocument = user => doc(db, 'leaderboard', user.uid)
 
   return {
     observe: callback => onAuthStateChanged(auth, callback),
@@ -111,10 +114,26 @@ export async function connect(config) {
       }
     },
     async writePresence(user, presence) {
-      await setDoc(doc(db, 'players', user.uid, 'presence', 'state'), {
+      await setDoc(presenceDocument(user), {
         accumulatedSeconds: presence.accumulatedSeconds,
         lastMark: presence.lastMark,
         markAt: serverTimestamp()
+      }, { merge: true })
+    },
+    writeSessionMark(user, mark) {
+      return runTransaction(db, async transaction => {
+        const ref = presenceDocument(user)
+        const previous = await transaction.get(ref)
+        const current = normalizeSessionPresence(previous.data())
+        const next = nextSessionPresence(previous.data(), mark)
+        if (JSON.stringify(next) === JSON.stringify(current)) return
+
+        const board = boardDocument(user)
+        const changed = next.sessionSeconds !== current.sessionSeconds
+        const ranked = changed && (await transaction.get(board)).exists()
+        const initial = previous.exists() ? {} : { accumulatedSeconds: 0, lastMark: 'enter' }
+        transaction.set(ref, { ...initial, ...next, markAt: serverTimestamp() }, { merge: true })
+        if (ranked) transaction.update(board, { sessionSeconds: next.sessionSeconds })
       })
     },
     async readLeaderboard() {
@@ -136,7 +155,12 @@ export async function connect(config) {
       await setDoc(displayNameDocument(user), { displayName })
     },
     async writeLeaderboard(user, data) {
-      await setDoc(doc(db, 'leaderboard', user.uid), data)
+      const { sessionSeconds: _, ...entry } = data
+      await runTransaction(db, async transaction => {
+        const presence = await transaction.get(presenceDocument(user))
+        const sessionSeconds = normalizeSessionSeconds(presence.data()?.sessionSeconds)
+        transaction.set(boardDocument(user), sessionSeconds > 0 ? { ...entry, sessionSeconds } : entry)
+      })
     },
     async loadCircuitoAccess(user) {
       const { signInProvider, claims } = await user.getIdTokenResult()

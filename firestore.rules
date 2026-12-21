@@ -178,15 +178,49 @@ service cloud.firestore {
 
     function validPresence() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['accumulatedSeconds', 'lastMark', 'markAt'])
+      return data.keys().hasOnly(['accumulatedSeconds', 'lastMark', 'markAt', 'sessionSeconds', 'sessionClock'])
         && intBetween(data.accumulatedSeconds, 0, 315360000)
         && data.lastMark in ['enter', 'exit']
-        && data.markAt == request.time;
+        && data.markAt == request.time
+        && intBetween(data.get('sessionSeconds', 0), 0, 315360000)
+        && (!('sessionClock' in data) || validSessionClock(data.sessionClock));
+    }
+
+    function validSessionClock(clock) {
+      return clock is map
+        && clock.keys().hasOnly(['start', 'seen', 'credited', 'open'])
+        && intBetween(clock.start, 1, request.time.toMillis() + 60000)
+        && intBetween(clock.seen, clock.start, request.time.toMillis() + 60000)
+        && intBetween(clock.credited, 0, 18000)
+        && clock.credited * 1000 <= clock.seen - clock.start
+        && clock.open is bool;
+    }
+
+    function sessionProgressOk() {
+      let before = resource.data.get('sessionClock', {});
+      let after = request.resource.data.get('sessionClock', {});
+      let start = before.get('start', 0);
+      let oldCredit = before.get('credited', 0);
+      let newStart = after.get('start', 0);
+      let newCredit = after.get('credited', 0);
+      let seconds = request.resource.data.get('sessionSeconds', 0);
+      let added = seconds - resource.data.get('sessionSeconds', 0);
+      let elapsed = after.get('seen', 0) - start;
+      return intBetween(added, 0, 18000)
+        && ((before == after && added == 0)
+          || (newStart == start && before.get('open', false)
+            && after.seen >= before.seen && newCredit >= oldCredit
+            && intBetween(added, 0, newCredit - oldCredit)
+            && (seconds == 315360000 || added == newCredit - oldCredit))
+          || (newStart > start && after.open && newCredit == 0
+            && (added == 0 || (before.get('open', false)
+              && added <= 18000 - oldCredit
+              && (added + oldCredit) * 1000 <= elapsed))));
     }
 
     function validBoard() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars'])
+      return data.keys().hasOnly(['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars', 'sessionSeconds'])
         && data.alias is string
         && data.alias.matches('^ALU-[A-HJ-NP-Z2-7]{4}$')
         && data.avatar in ['cinta', 'bigote', 'gafas', 'gorra', 'rizos', 'lentes', 'boina', 'barba', 'nodo', 'terminal', 'rombo', 'bucle']
@@ -194,7 +228,8 @@ service cloud.firestore {
         && data.background in ['marino', 'noche', 'abismo', 'vinoteca']
         && data.title in ['', 'aprendiz', 'arquitecto', 'maestro']
         && intBetween(data.level, 1, 30)
-        && intBetween(data.stars, 0, 500);
+        && intBetween(data.stars, 0, 500)
+        && intBetween(data.get('sessionSeconds', 0), 0, 315360000);
     }
 
     function validDisplayName() {
@@ -312,12 +347,15 @@ service cloud.firestore {
       allow get: if enrolled() && request.auth.uid == uid;
       allow create: if enrolled() && request.auth.uid == uid && validPresence()
         && request.resource.data.accumulatedSeconds == 0
+        && request.resource.data.get('sessionSeconds', 0) == 0
+        && request.resource.data.get('sessionClock', {}).get('credited', 0) == 0
         && request.resource.data.lastMark == 'enter';
       allow update: if enrolled() && request.auth.uid == uid && validPresence()
         && request.resource.data.accumulatedSeconds >= resource.data.accumulatedSeconds
         && request.resource.data.accumulatedSeconds - resource.data.accumulatedSeconds <= 43200
         && (request.resource.data.lastMark != 'enter'
-          || request.resource.data.accumulatedSeconds == resource.data.accumulatedSeconds);
+          || request.resource.data.accumulatedSeconds == resource.data.accumulatedSeconds)
+        && sessionProgressOk();
     }
 
     match /players/{uid}/gradeClaims/{evaluation} {

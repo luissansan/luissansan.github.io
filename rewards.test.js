@@ -273,7 +273,7 @@ test('hay 8 avatares, cuatro de cada presentación, y los ids antiguos tienen re
   }
 })
 
-test('el ranking ordena por nivel y luego por estrellas, sin usar el tiempo', () => {
+test('el ranking conserva el orden por nivel y estrellas e ignora el contador histórico', () => {
   const ranked = rankEntries([
     { alias: 'ALU-ZZZZ', level: 5, stars: 10, accumulatedSeconds: 99999, email: 'alguien@g.educaand.es' },
     { alias: 'ALU-AAAA', level: 5, stars: 10, accumulatedSeconds: 1, name: 'Alumno' },
@@ -283,7 +283,7 @@ test('el ranking ordena por nivel y luego por estrellas, sin usar el tiempo', ()
     'ALU-K4M2', 'ALU-Q2PN', 'ALU-AAAA', 'ALU-ZZZZ', 'ALU-7HCD', 'ALU-BR2T'
   ])
   for (const entry of ranked) {
-    assert.deepEqual(Object.keys(entry).sort(), [...PUBLIC_FIELDS].sort())
+    assert.deepEqual(Object.keys(entry).sort(), PUBLIC_FIELDS.filter(field => field !== 'sessionSeconds').sort())
     assert.equal(JSON.stringify(entry).includes('@'), false)
     assert.equal(JSON.stringify(entry).includes('99999'), false)
   }
@@ -332,7 +332,7 @@ test('la guía PRO reúne los cuatro patrones y el catálogo cabe en las reglas'
   assert.match(rules, /match \/players\/\{uid\}\/gradeClaims\/\{evaluation\}/)
   assert.match(rules, /match \/players\/\{uid\}\/presence\/state/)
   assert.match(rules, /accumulatedSeconds/)
-  assert.match(rules, /keys\(\)\.hasOnly\(\['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars'\]\)/)
+  assert.match(rules, /keys\(\)\.hasOnly\(\['alias', 'avatar', 'frame', 'background', 'title', 'level', 'stars', 'sessionSeconds'\]\)/)
   for (const id of [...UNIQUE_IDS, ...TASK_IDS, ...COSMETICS.map(item => item.id), ...TITLE_IDS]) {
     assert.equal(rules.includes("'" + id + "'"), true, id)
   }

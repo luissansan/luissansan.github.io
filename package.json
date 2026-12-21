@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test progress.test.js rewards.test.js engine.test.js caza-error.test.js salida-libre.test.js hint-points.test.js"
+    "test": "node --test progress.test.js rewards.test.js engine.test.js caza-error.test.js salida-libre.test.js hint-points.test.js ranking.test.js presence.test.js"
   }
 }
