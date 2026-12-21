@@ -1,11 +1,10 @@
-import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=salida-libre'
+import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=ranking-sesion'
 import { emptyProfile } from '../cosmetics.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=salida-libre'
 import { firebaseConfig } from '../firebase-config.js'
 import { openGuide } from '../guide-pro.js'
 import { levels, symbols } from './levels.js?v=salida-libre'
 import { installSessionMenu } from '../present.js?v=barra-v2'
-import { trackPresence } from '../presence-client.js'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
 } from '../progress.js?v=salida-libre'
@@ -857,11 +856,7 @@ if (offline) {
   if (preview) {
     get('profile').textContent = SESSION_LABEL
     get('profile-detail').textContent = SESSION_DETAIL
-    get('logout').onclick = async () => {
-      const { flushPresence } = await import('../presence-client.js')
-      await flushPresence()
-      location.href = '/'
-    }
+    get('logout').onclick = () => { location.href = '/' }
   }
   account = createAccount({ preview: true })
   const stored = await account.load()
@@ -870,11 +865,9 @@ if (offline) {
   begin(startingProgress(), teacherLocal
     ? { constructionOpen: false, teacherPreview: true }
     : { constructionOpen: true, teacherPreview: false })
-  trackPresence(account, stored.presence)
   syncRank()
 } else {
-  const { startSession } = await import('../gate.js?v=salida-libre')
-  const { flushPresence } = await import('../presence-client.js')
+  const { startSession } = await import('../gate.js?v=ranking-sesion')
   startSession({
     get,
     conceal() {
@@ -889,9 +882,6 @@ if (offline) {
       extraStanding = undefined
       revealedHints.clear()
     },
-    async onLogout() {
-      await flushPresence()
-    },
     async onAuthorized(user, activeSession, isCurrent) {
       session = activeSession
       try {
@@ -899,7 +889,6 @@ if (offline) {
         const stored = await account.load()
         if (!isCurrent()) return
         applyStored(stored)
-        trackPresence(account, stored.presence)
       } catch {
         applyStored(null)
       }
