@@ -1,13 +1,13 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
-import { openPage } from '../boot.js?v=caza-error'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-libre'
+import { openPage } from '../boot.js?v=salida-libre'
 import { openGuide } from '../guide-pro.js'
 import { trackPresence } from '../presence-client.js'
 import { el, formatWhen, meter, pageHero } from '../present.js?v=barra-v2'
-import { formatCount } from '../progress.js?v=caza-error'
+import { formatCount } from '../progress.js?v=salida-libre'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, REWARDS, equipTitle, gradeChecks, ownsGuide, reasonText,
   redeemReward
-} from '../rewards.js'
+} from '../rewards.js?v=salida-libre'
 
 const get = id => document.getElementById(id)
 
@@ -27,6 +27,7 @@ openPage({
       return {
         xp: model.view.xp,
         stars: model.view.stars,
+        hintPoints: model.view.hintPoints,
         completed: model.summary.games[0]?.completed ?? 0,
         now: new Date().toISOString()
       }
@@ -47,13 +48,15 @@ openPage({
       balance.dataset.stars = String(view.stars)
       balance.dataset.xp = String(view.xp)
       balance.dataset.available = String(view.availablePoints)
-      balance.append(el('p', 'economy-copy', 'Puntos para la tienda. Estrellas para el perfil. Son saldos distintos.'))
+      balance.dataset.availableHintPoints = String(view.availableHintPoints)
+      balance.append(el('p', 'economy-copy', 'Consigue 50 puntos de pista por reto de Juegos extra y canjéalos por comodines.'))
       const meters = el('div', 'meter-row')
       meters.append(meter('Puntos disponibles', formatCount(view.availablePoints), 'pts', 'xp'))
+      meters.append(meter('Puntos de pista', formatCount(view.availableHintPoints), 'pts', 'stars'))
       meters.append(meter('XP total', formatCount(view.xp), 'XP', 'level'))
-      meters.append(meter('Nivel', String(view.level.level), '', 'stars'))
       balance.append(meters)
-      balance.append(el('p', 'muted-line', 'Retos completados: ' + here.completed + ' · Estrellas totales: ' + formatCount(view.stars)))
+      balance.append(el('p', 'muted-line', 'Nivel ' + view.level.level + ' · Retos completados: ' + here.completed
+        + ' · Estrellas totales: ' + formatCount(view.stars)))
       if (status) {
         const live = el('p', 'shop-status', status)
         live.setAttribute('role', 'status')
@@ -126,7 +129,8 @@ openPage({
       article.append(el('h3', '', reward.title))
       article.append(el('p', '', reward.detail))
       if (reward.milestone) article.append(el('p', 'milestone', 'Hito · ' + reward.milestone))
-      article.append(el('p', 'cost-line', formatCount(reward.cost) + ' pts'))
+      article.append(el('p', 'cost-line', formatCount(reward.cost)
+        + (reward.currency === 'hintPoints' ? ' puntos de pista' : ' pts')))
       if (reward.kind === 'consumable') {
         const stock = model.wallet.consumables[reward.consumable]
         article.append(el('p', 'muted-line', 'Guardadas: ' + stock + ' de ' + reward.maxStack))
@@ -174,6 +178,17 @@ openPage({
         if (!outcome.ok) return
         status = act === 'clear' ? 'Título quitado. Los puntos no cambian.' : 'Título equipado. Los puntos no cambian.'
         await commit(outcome.wallet)
+        return
+      }
+      if (id === 'pista') {
+        busy = true
+        paint()
+        const outcome = await ctx.account.buyHint(model.view.hintPoints)
+        if (ctx.isCurrent?.() === false) return
+        model = composeAccount(summary, model.tasks, outcome.wallet, model.profile)
+        status = outcome.ok ? 'Comodín de pista guardado en la mochila.' : reasonText(outcome.error)
+        busy = false
+        paint()
         return
       }
       const outcome = redeemReward(model.wallet, id, situation())
