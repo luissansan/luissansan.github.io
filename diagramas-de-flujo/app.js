@@ -1,4 +1,4 @@
-import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=ranking-sesion'
+import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
 import { emptyProfile } from '../cosmetics.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=salida-libre'
 import { firebaseConfig } from '../firebase-config.js'
@@ -7,7 +7,7 @@ import { levels, symbols } from './levels.js?v=salida-libre'
 import { installSessionMenu } from '../present.js?v=barra-v2'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
-} from '../progress.js?v=salida-libre'
+} from '../progress.js?v=salida-15'
 import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
 import { accountStanding, consumeConsumable, emptyWallet, HINT_COST, ownsGuide, reasonText } from '../rewards.js?v=salida-libre'
 import { emptyTasks, taskBonus } from '../tasks.js'

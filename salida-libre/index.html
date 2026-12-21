@@ -8,8 +8,8 @@
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
   <link rel="stylesheet" href="/styles.css?v=barra-v2">
-  <link rel="stylesheet" href="/salida-libre/salida.css">
-  <script type="module" src="/salida-libre/app.js?v=ranking-sesion"></script>
+  <link rel="stylesheet" href="/salida-libre/salida.css?v=salida-15">
+  <script type="module" src="/salida-libre/app.js?v=salida-15"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir a los retos</a>
@@ -68,6 +68,10 @@
           </div>
           <div class="salida-actions">
             <p class="topic-copy" id="board-help">Arrastra una pieza por su eje. Con el teclado, selecciónala con Tab y usa las flechas. Cada deslizamiento cuenta como un movimiento, aunque recorra varias casillas.</p>
+            <details class="salida-strategy" id="strategy" hidden>
+              <summary>Pista de estrategia</summary>
+              <p class="topic-copy" id="strategy-text"></p>
+            </details>
             <div class="salida-controls">
               <button type="button" class="btn outlined button" id="undo">Deshacer</button>
               <button type="button" class="btn outlined button" id="restart">Reiniciar reto</button>

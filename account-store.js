@@ -1,6 +1,6 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
-import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=salida-libre'
+import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=salida-15'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence, normalizeSessionSeconds } from './presence.js?v=ranking-sesion'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 import { toPublicEntry } from './ranking.js?v=ranking-sesion'

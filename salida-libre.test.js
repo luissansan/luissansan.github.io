@@ -5,9 +5,8 @@ import { puzzles } from './salida-libre/puzzles.js'
 import { solveBoard } from './salida-libre/solver.js'
 import { SALIDA_LIBRE } from './progress.js'
 
-test('la ruta de diez retos crece en dificultad, con tres tramos y complejidad creciente', () => {
-  assert.equal(puzzles.length, SALIDA_LIBRE.challenges)
-  for (const [index, puzzle] of puzzles.entries()) {
+test('los diez primeros retos mantienen sus tramos de dificultad', () => {
+  for (const [index, puzzle] of puzzles.slice(0, 10).entries()) {
     const [minMoves, maxMoves, minPieces, maxPieces, stage] = index < 3
       ? [3, 6, 4, 5, 'Iniciación'] : index < 7 ? [7, 12, 6, 8, 'Intermedio'] : [13, Infinity, 9, 11, 'PRO']
     assert.equal(puzzle.id, 'l' + (index + 1))
@@ -16,7 +15,22 @@ test('la ruta de diez retos crece en dificultad, con tres tramos y complejidad c
     assert(puzzle.pieces.length >= minPieces && puzzle.pieces.length <= maxPieces)
     assert(puzzle.minimum > (puzzles[index - 1]?.minimum ?? 0))
   }
-  assert(puzzles.at(-1).minimum >= 20)
+  assert.equal(puzzles[9].minimum, 20)
+})
+
+test('los cinco retos PRO finales superan 20 movimientos y crecen en dificultad', () => {
+  assert.equal(puzzles.length, 15)
+  assert.equal(SALIDA_LIBRE.challenges, puzzles.length)
+  assert.equal(SALIDA_LIBRE.maxStars, puzzles.length)
+  assert.deepEqual(SALIDA_LIBRE.scores, [1])
+  assert(puzzles[10].minimum >= 24)
+  assert(puzzles.at(-1).minimum >= 45)
+  for (const [index, puzzle] of puzzles.slice(10).entries()) {
+    assert.equal(puzzle.id, 'l' + (index + 11))
+    assert.equal(puzzle.stage, 'PRO final')
+    assert.ok(puzzle.hint?.trim())
+    assert(puzzle.minimum > puzzles[index + 9].minimum)
+  }
 })
 
 for (const puzzle of puzzles) {

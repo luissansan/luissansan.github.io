@@ -301,10 +301,11 @@ service cloud.firestore {
     match /players/{uid}/gameProgress/salida-libre {
       function validSalidaLibreProgress(old) {
         let levels = request.resource.data.levels;
-        // Cada valor es una estrella y los retos forman un prefijo de l1 a l10.
+        // Cada valor es una estrella y los retos forman un prefijo de l1 a l15.
         return request.resource.data.keys().hasOnly(['levels'])
           && levels is map
-          && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+          && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10',
+            'l11', 'l12', 'l13', 'l14', 'l15'])
           && levels.values().hasOnly([1])
           && levels.keys().hasAll(old.keys())
           && (!('l2' in levels) || 'l1' in levels)
@@ -315,7 +316,12 @@ service cloud.firestore {
           && (!('l7' in levels) || 'l6' in levels)
           && (!('l8' in levels) || 'l7' in levels)
           && (!('l9' in levels) || 'l8' in levels)
-          && (!('l10' in levels) || 'l9' in levels);
+          && (!('l10' in levels) || 'l9' in levels)
+          && (!('l11' in levels) || 'l10' in levels)
+          && (!('l12' in levels) || 'l11' in levels)
+          && (!('l13' in levels) || 'l12' in levels)
+          && (!('l14' in levels) || 'l13' in levels)
+          && (!('l15' in levels) || 'l14' in levels);
       }
 
       allow get: if enrolled() && request.auth.uid == uid;

@@ -82,19 +82,20 @@
 .salida-piece[aria-pressed="true"] { border-color: var(--rose); outline: 1px solid var(--rose); }
 .salida-piece.dragging { z-index: 1; cursor: grabbing; transition: none; }
 .salida-actions { display: grid; align-content: start; gap: 14px; padding-top: 40px; }
+.salida-strategy summary { color: var(--blue); cursor: pointer; }
+.salida-strategy p { margin: 8px 0 0; }
 .salida-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .salida-status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--blue); border-radius: 8px; background: var(--surface-raised); }
 .salida-status:empty { display: none; }
 .salida-status[data-solved="true"] { border-color: var(--rose); }
 @media (max-width: 1000px) {
   .salida-layout { grid-template-columns: minmax(0, 1fr); }
-  .salida-levels { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .salida-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .salida-levels button { justify-content: center; }
   .salida-level-name { display: none; }
   .salida-level-star { margin-left: 0; }
 }
 @media (max-width: 690px) {
-  .salida-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .salida-mission { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .salida-actions { padding-top: 0; }
 }
