@@ -1,11 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { levels } from './diagramas-de-flujo/levels.js'
-import { checkAnswer, simulate } from './diagramas-de-flujo/engine.js'
+import { checkAnswer, scoreFor, simulate } from './diagramas-de-flujo/engine.js'
 
 const level = levels[14]
 const required = ['start', ...new Set(Object.values(level.edges))]
 const placed = Object.fromEntries(required.map(id => [id, {}]))
+
+test('las dos pistas de cada nivel mantienen las estrellas del intento', () => {
+  for (const challenge of levels) {
+    assert.ok(challenge.hint && challenge.extraHint)
+    assert.notEqual(challenge.hint, challenge.extraHint)
+  }
+  assert.equal(scoreFor(0), 3)
+  assert.equal(scoreFor(0, true), 3)
+  assert.equal(scoreFor(1, true), 2)
+  assert.equal(scoreFor(4, true), 1)
+})
 
 test('nivel 15: la solución correcta se acepta y pasa las tres pruebas', () => {
   assert.equal(checkAnswer(level, level.edges, placed), '')

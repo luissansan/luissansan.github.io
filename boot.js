@@ -1,4 +1,4 @@
-import { createAccount } from './account-store.js?v=caza-error'
+import { createAccount } from './account-store.js?v=salida-libre'
 import { flushPresence } from './presence-client.js'
 import { installSessionMenu } from './present.js?v=barra-v2'
 import { isLocalPreview, SESSION_DETAIL, SESSION_LABEL } from './preview.js'
@@ -18,7 +18,7 @@ export function openPage({ vista, get, conceal, run }) {
       showFailure(get, conceal)
     })
   }
-  return import('./gate.js?v=barra-v2').then(({ startSession }) => startSession({
+  return import('./gate.js?v=salida-libre').then(({ startSession }) => startSession({
     get,
     conceal,
     onUser() {},

@@ -6,6 +6,7 @@ import {
 import {
   collection, doc, getDocFromServer, getDocs, getFirestore, runTransaction, serverTimestamp, setDoc
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
+import { walletForCloud } from './rewards.js?v=salida-libre'
 
 export async function connect(config) {
   const app = initializeApp(config)
@@ -59,6 +60,15 @@ export async function connect(config) {
     },
     async writePlayerDoc(user, segments, data) {
       await setDoc(doc(db, 'players', user.uid, ...segments), data)
+    },
+    updateRewardState(user, update) {
+      const ref = doc(db, 'players', user.uid, 'rewards', 'state')
+      return runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(ref)
+        const outcome = update(snapshot.data() ?? {})
+        if (outcome.ok) transaction.set(ref, walletForCloud(outcome.wallet))
+        return outcome
+      })
     },
     async ensurePlayerDoc(user, segments, data) {
       const ref = doc(db, 'players', user.uid, ...segments)

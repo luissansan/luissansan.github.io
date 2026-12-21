@@ -1,4 +1,4 @@
-import { connect } from './cloud.js?v=perfil-nombre'
+import { connect } from './cloud.js?v=salida-libre'
 import { firebaseConfig } from './firebase-config.js'
 import { el, installSessionMenu } from './present.js?v=barra-v2'
 import { SESSION_DETAIL, SESSION_LABEL } from './preview.js'

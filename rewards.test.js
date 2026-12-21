@@ -70,9 +70,9 @@ test('canjear título, insignia, comodín y guía no baja nivel ni estrellas', (
   const standingBefore = accountStanding({ gameXp: summary.xp, gameStars: summary.stars })
   for (const id of ['aprendiz', 'pionero', 'pista', 'guia-pro']) {
     const reward = rewardById(id)
-    const outcome = redeemReward(wallet, id, context(summary.xp, summary.stars, summary.games[0].completed))
+    const outcome = redeemReward(wallet, id, { ...context(summary.xp, summary.stars, summary.games[0].completed), hintPoints: 100 })
     assert.equal(outcome.ok, true, id)
-    assert.equal(outcome.wallet.spentPoints, wallet.spentPoints + reward.cost)
+    assert.equal(outcome.wallet.spentPoints, wallet.spentPoints + (id === 'pista' ? 0 : reward.cost))
     wallet = outcome.wallet
   }
   const standingAfter = accountStanding({
@@ -84,7 +84,7 @@ test('canjear título, insignia, comodín y guía no baja nivel ni estrellas', (
   assert.equal(standingAfter.stars, standingBefore.stars)
   assert.equal(standingAfter.level.level, standingBefore.level.level)
   assert.equal(standingAfter.level.level, studentLevel(summary.xp, summary.stars))
-  assert.equal(standingAfter.availablePoints, 1400 - 300 - 200 - 150 - 500)
+  assert.equal(standingAfter.availablePoints, 1400 - 300 - 200 - 500)
   assert.equal(wallet.owned.includes('aprendiz'), true)
   assert.equal(wallet.owned.includes('pionero'), true)
   assert.equal(ownsGuide(wallet), true)
@@ -120,7 +120,7 @@ test('equipar y quitar un título no devuelve puntos', () => {
 
 test('el comodín y el escudo se consumen sin bajar la XP ni el nivel', () => {
   let wallet = emptyWallet()
-  wallet = redeemReward(wallet, 'pista', context(1400, 14, 7)).wallet
+  wallet = redeemReward(wallet, 'pista', { ...context(1400, 14, 7), hintPoints: 100 }).wallet
   wallet = redeemReward(wallet, 'escudo', context(1400, 14, 7)).wallet
   const spent = wallet.spentPoints
   const hint = consumeConsumable(wallet, 'hint')

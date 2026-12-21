@@ -95,8 +95,9 @@ service cloud.firestore {
 
     function validRewardState() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['spentPoints', 'owned', 'equippedTitle', 'consumables'])
+      return data.keys().hasOnly(['spentPoints', 'spentHintPoints', 'owned', 'equippedTitle', 'consumables'])
         && intBetween(data.spentPoints, 0, 1000000)
+        && intBetween(data.get('spentHintPoints', 0), 0, 1000000)
         && data.owned is list
         && data.owned.size() <= 12
         && data.owned.hasOnly(['aprendiz', 'arquitecto', 'maestro', 'pionero', 'binaria', 'bucles', 'estrella', 'guia-pro'])
@@ -109,14 +110,24 @@ service cloud.firestore {
         && intBetween(data.consumables.shield, 0, 20);
     }
 
-    function rewardUpdateOk() {
+    function extraChallengeCount(uid, game) {
+      let progress = /databases/$(database)/documents/players/$(uid)/gameProgress/$(game);
+      return exists(progress) ? get(progress).data.levels.size() : 0;
+    }
+
+    function rewardUpdateOk(uid) {
       let grewOwned = request.resource.data.owned.size() > resource.data.owned.size();
-      let grewHint = request.resource.data.consumables.hint > resource.data.consumables.hint;
+      let addedHints = request.resource.data.consumables.hint - resource.data.consumables.hint;
       let grewShield = request.resource.data.consumables.shield > resource.data.consumables.shield;
-      let grew = grewOwned || grewHint || grewShield;
+      let spentHints = request.resource.data.get('spentHintPoints', 0);
+      let hintDelta = spentHints - resource.data.get('spentHintPoints', 0);
       return request.resource.data.spentPoints >= resource.data.spentPoints
         && request.resource.data.owned.hasAll(resource.data.owned)
-        && (!grew || request.resource.data.spentPoints > resource.data.spentPoints);
+        && (!(grewOwned || grewShield) || request.resource.data.spentPoints > resource.data.spentPoints)
+        && hintDelta >= 0
+        && (hintDelta == 0 || (hintDelta % 100 == 0
+          && spentHints <= 50 * (extraChallengeCount(uid, 'caza-error') + extraChallengeCount(uid, 'salida-libre'))))
+        && (addedHints <= 0 || (hintDelta >= 100 * addedHints && request.resource.data.consumables.hint <= 5));
     }
 
     function validTaskState() {
@@ -246,15 +257,41 @@ service cloud.firestore {
       allow update: if enrolled() && request.auth.uid == uid && validCazaErrorProgress(resource.data.levels);
     }
 
+    match /players/{uid}/gameProgress/salida-libre {
+      function validSalidaLibreProgress(old) {
+        let levels = request.resource.data.levels;
+        // Cada valor es una estrella y los retos forman un prefijo de l1 a l10.
+        return request.resource.data.keys().hasOnly(['levels'])
+          && levels is map
+          && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+          && levels.values().hasOnly([1])
+          && levels.keys().hasAll(old.keys())
+          && (!('l2' in levels) || 'l1' in levels)
+          && (!('l3' in levels) || 'l2' in levels)
+          && (!('l4' in levels) || 'l3' in levels)
+          && (!('l5' in levels) || 'l4' in levels)
+          && (!('l6' in levels) || 'l5' in levels)
+          && (!('l7' in levels) || 'l6' in levels)
+          && (!('l8' in levels) || 'l7' in levels)
+          && (!('l9' in levels) || 'l8' in levels)
+          && (!('l10' in levels) || 'l9' in levels);
+      }
+
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validSalidaLibreProgress({});
+      allow update: if enrolled() && request.auth.uid == uid && validSalidaLibreProgress(resource.data.levels);
+    }
+
     match /players/{uid}/rewards/state {
       allow get: if enrolled() && request.auth.uid == uid;
       allow create: if enrolled() && request.auth.uid == uid && validRewardState()
         && request.resource.data.spentPoints == 0
+        && request.resource.data.get('spentHintPoints', 0) == 0
         && request.resource.data.owned.size() == 0
         && request.resource.data.equippedTitle == ''
         && request.resource.data.consumables.hint == 0
         && request.resource.data.consumables.shield == 0;
-      allow update: if enrolled() && request.auth.uid == uid && validRewardState() && rewardUpdateOk();
+      allow update: if enrolled() && request.auth.uid == uid && validRewardState() && rewardUpdateOk(uid);
     }
 
     match /players/{uid}/tasks/state {
