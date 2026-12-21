@@ -8,7 +8,7 @@ Circuito se publica desde la raíz de la rama `main` en [luissansan.github.io](h
 
 ## Panel del alumnado
 
-El panel solo aparece con una sesión autorizada. Antes de entrar se mantiene la pantalla de acceso: correo `@g.educaand.es` y contraseña (con el alta inicial en `passwordActivations/{uid}`) o **Entrar con Google**, comprobando `classMembers/{email}.enabled`. La interfaz no muestra el nombre ni el correo: el botón de la cabecera es **Mi sesión**.
+El panel solo aparece con una sesión autorizada. Antes de entrar se mantiene la pantalla de acceso: correo `@g.educaand.es` y contraseña (con el alta inicial en `passwordActivations/{uid}`) o **Entrar con Google**, comprobando `classMembers/{email}.enabled`. La cabecera muestra **Tienda**, **Mi perfil** y **Cerrar sesión** al entrar, sin exponer el nombre ni el correo.
 
 Arriba se ven las estrellas totales, la experiencia total y el nivel. Debajo, una tarjeta por tema. Hoy solo está Diagramas de flujo, con el progreso `x/15 retos · ★ n/45` y el enlace a `/diagramas-de-flujo/`. Quien abra esa ruta sin sesión ve otra vez la pantalla de acceso. La cabecera del juego tiene **Volver al panel**.
 
@@ -74,7 +74,7 @@ El panel de ejemplo y el juego de ejemplo no usan el mismo progreso guardado. El
 
 1. Entra con una cuenta autorizada desde el panel, abre Diagramas de flujo sin volver a identificarte, completa un reto y cierra sesión. Abre otra sesión en un dispositivo o navegador diferente y comprueba que aparece el siguiente nivel y que el panel refleja las estrellas.
 2. Entra con una cuenta de prueba fuera de `classMembers` y verifica que se muestra «Cuenta sin acceso al aula».
-3. En los ordenadores compartidos, usa **Mi sesión → Cerrar sesión** antes de cerrar el navegador. El ranking lo recuerda en la propia página.
+3. En los ordenadores compartidos, pulsa **Cerrar sesión** en la barra superior antes de cerrar el navegador. El ranking lo recuerda en la propia página.
 
 ## Saldos
 

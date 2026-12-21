@@ -7,8 +7,8 @@
   <title>Circuito</title>
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
-  <link rel="stylesheet" href="/styles.css?v=barra-v2">
-  <script type="module" src="/dashboard.js?v=salida-15"></script>
+  <link rel="stylesheet" href="/styles.css?v=barra-v3">
+  <script type="module" src="/dashboard.js?v=barra-v3"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -19,9 +19,8 @@
         <span>Circuito<span class="brand-dot">.</span></span>
       </a>
       <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
-      <div class="header-actions">
+      <div class="header-actions" id="header-actions">
         <button class="btn-flat header-guide access-only" id="guide" type="button"><span aria-hidden="true">◇</span> Guía de símbolos</button>
-        <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
       </div>
     </div>
   </header>
@@ -120,15 +119,6 @@
       <h2 id="guide-title">Guía de símbolos</h2>
       <div id="symbol-list" class="symbol-list"></div>
       <p class="guide-arrows">Las flechas marcan el orden. Si una flecha vuelve a un bloque anterior, puede formar un bucle.</p>
-    </div>
-  </dialog>
-  <dialog id="profile-dialog" aria-labelledby="profile-title">
-    <div class="dialog-body">
-      <form method="dialog"><button class="btn-flat close" type="submit" aria-label="Cerrar">×</button></form>
-      <h2 id="profile-title">Tu sesión</h2>
-      <div id="session-portrait" aria-hidden="true"></div>
-      <p id="profile-detail"></p>
-      <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
     </div>
   </dialog>
   <noscript><p class="shell">Activa JavaScript para usar Circuito.</p></noscript>

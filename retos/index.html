@@ -7,8 +7,8 @@
   <title>Circuito · Tareas y retos</title>
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
-  <link rel="stylesheet" href="/styles.css?v=barra-v2">
-  <script type="module" src="/retos/app.js?v=salida-15"></script>
+  <link rel="stylesheet" href="/styles.css?v=barra-v3">
+  <script type="module" src="/retos/app.js?v=barra-v3"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -19,9 +19,8 @@
         <span>Circuito<span class="brand-dot">.</span></span>
       </a>
       <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
-      <div class="header-actions">
+      <div class="header-actions" id="header-actions">
         <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
-        <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
       </div>
     </div>
   </header>
@@ -36,14 +35,6 @@
     <div id="content" class="page-stack" hidden></div>
   </main>
   <footer class="footer"><div class="shell"><span>Circuito · TIC I</span></div></footer>
-  <dialog id="profile-dialog" aria-labelledby="profile-title">
-    <div class="dialog-body">
-      <form method="dialog"><button class="btn-flat close" type="submit" aria-label="Cerrar">×</button></form>
-      <h2 id="profile-title">Tu sesión</h2>
-      <p id="profile-detail"></p>
-      <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
-    </div>
-  </dialog>
   <noscript><p class="shell">Activa JavaScript para usar Circuito.</p></noscript>
 </body>
 </html>

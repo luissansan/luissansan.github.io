@@ -1,6 +1,6 @@
 import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=salida-15'
-import { el, meter, pageHero } from '../present.js?v=barra-v2'
+import { openPage } from '../boot.js?v=barra-v3'
+import { el, meter, pageHero } from '../present.js?v=barra-v3'
 import { formatCount } from '../progress.js?v=salida-15'
 import { TASKS, claimTask, taskReason, taskSnapshot } from '../tasks.js'
 

@@ -8,25 +8,34 @@ export function el(tag, className, text) {
   return node
 }
 
-export function installSessionMenu(get, preview = false) {
-  const trigger = get('profile')
-  const dialog = get('profile-dialog')
-  const logout = get('logout')
-  trigger.setAttribute('aria-haspopup', 'dialog')
-  trigger.setAttribute('aria-controls', dialog.id)
-  trigger.onclick = () => dialog.showModal()
-
+export function installHeaderNav(get, preview = false) {
+  const actions = get('header-actions')
   const nav = el('nav', 'header-nav')
   nav.setAttribute('aria-label', 'Navegación principal')
   const shopLink = el('a', 'btn outlined button', 'Tienda')
   shopLink.href = preview ? '/recompensas/?vista=tienda' : '/recompensas/'
   if (location.pathname.startsWith('/recompensas/')) shopLink.setAttribute('aria-current', 'page')
-  const profileLink = el('a', 'btn outlined button header-account', 'Mi perfil')
+  const profileLink = el('a', 'btn outlined button', 'Mi perfil')
   profileLink.href = preview ? '/perfil/?vista=perfil' : '/perfil/'
   if (location.pathname.startsWith('/perfil/')) profileLink.setAttribute('aria-current', 'page')
-  logout.classList.add('header-account')
-  trigger.before(nav)
-  nav.append(shopLink, profileLink, trigger, logout)
+  const logout = el('button', 'btn outlined button secondary', 'Cerrar sesión')
+  logout.id = 'logout'
+  logout.type = 'button'
+  if (preview) logout.onclick = () => { location.href = '/' }
+  nav.append(shopLink, profileLink, logout)
+  actions.append(nav)
+
+  const logoutNotice = el('p', 'shell header-notice')
+  logoutNotice.setAttribute('role', 'alert')
+  actions.parentElement.after(logoutNotice)
+
+  function setSignedIn(signedIn) {
+    profileLink.hidden = !signedIn
+    logout.hidden = !signedIn
+    logoutNotice.textContent = ''
+  }
+  setSignedIn(preview)
+  return { logout, logoutNotice, setSignedIn }
 }
 
 export function meter(label, value, unit, tone) {

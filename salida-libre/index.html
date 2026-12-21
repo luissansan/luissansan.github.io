@@ -7,9 +7,9 @@
   <title>Salida libre · Circuito</title>
   <link rel="icon" href="/icon.svg?v=recompensas">
   <link rel="stylesheet" href="/materialize.min.css">
-  <link rel="stylesheet" href="/styles.css?v=barra-v2">
+  <link rel="stylesheet" href="/styles.css?v=barra-v3">
   <link rel="stylesheet" href="/salida-libre/salida.css?v=salida-15">
-  <script type="module" src="/salida-libre/app.js?v=salida-15"></script>
+  <script type="module" src="/salida-libre/app.js?v=barra-v3"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir a los retos</a>
@@ -20,9 +20,8 @@
         <span>Circuito<span class="brand-dot">.</span></span>
       </a>
       <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
-      <div class="header-actions">
+      <div class="header-actions" id="header-actions">
         <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
-        <button class="btn outlined profile-button" id="profile" type="button" hidden></button>
       </div>
     </div>
   </header>
@@ -87,14 +86,6 @@
 
   <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><span>Salida libre</span></div></footer>
 
-  <dialog id="profile-dialog" aria-labelledby="profile-title">
-    <div class="dialog-body">
-      <form method="dialog"><button class="btn-flat close" type="submit" aria-label="Cerrar">×</button></form>
-      <h2 id="profile-title">Tu sesión</h2>
-      <p id="profile-detail"></p>
-      <button id="logout" type="button" class="btn outlined button secondary">Cerrar sesión</button>
-    </div>
-  </dialog>
   <noscript><p class="shell">Activa JavaScript para jugar a Salida libre.</p></noscript>
 </body>
 </html>
