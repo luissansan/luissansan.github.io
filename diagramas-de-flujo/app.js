@@ -1,16 +1,16 @@
-import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=caza-error'
+import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=salida-libre'
 import { emptyProfile } from '../cosmetics.js'
-import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js'
+import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=salida-libre'
 import { firebaseConfig } from '../firebase-config.js'
 import { openGuide } from '../guide-pro.js'
-import { levels, symbols } from './levels.js'
+import { levels, symbols } from './levels.js?v=salida-libre'
 import { installSessionMenu } from '../present.js?v=barra-v2'
 import { trackPresence } from '../presence-client.js'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
-} from '../progress.js?v=caza-error'
+} from '../progress.js?v=salida-libre'
 import { isLocalPreview, LOCAL_GAME_PROGRESS, SESSION_DETAIL, SESSION_LABEL } from '../preview.js'
-import { accountStanding, consumeConsumable, emptyWallet, ownsGuide } from '../rewards.js'
+import { accountStanding, consumeConsumable, emptyWallet, HINT_COST, ownsGuide, reasonText } from '../rewards.js?v=salida-libre'
 import { emptyTasks, taskBonus } from '../tasks.js'
 
 const get = id => document.getElementById(id)
@@ -44,6 +44,7 @@ let authVersion = 0
 let wallet = emptyWallet()
 let taskState = emptyTasks()
 let extraStanding
+const revealedHints = new Set()
 let profile = emptyProfile()
 let teacherPreview = false
 let playableCount = levels.length
@@ -62,7 +63,9 @@ function viewStanding() {
     taskXp: bonus.xp,
     taskStars: bonus.stars,
     spentPoints: wallet.spentPoints,
-    spentStars: profile.spentStars
+    spentStars: profile.spentStars,
+    hintPoints: extraStanding?.hintPoints,
+    spentHintPoints: wallet.spentHintPoints
   })
 }
 
@@ -88,7 +91,7 @@ function newDraft() {
   draft = {
     answer: level.kind === 'graph' ? { ...level.initial } : [],
     positions: {},
-    hint: false, mistakes: 0, feedback: null, solved: false, shieldUsed: false, wildUsed: false
+    mistakes: 0, feedback: null, solved: false, shieldUsed: false
   }
   selected = ''
   graphMessage = ''
@@ -181,7 +184,8 @@ function pointMarkup() {
   return '<div class="point-line"><span class="point-earned">Este reto: ' + formatCount(earned) + ' / ' +
     formatCount(row.maxPoints) + ' pts</span><span class="point-gained">Ganados: ' + formatCount(view.xp) +
     ' pts</span><span class="point-available">Disponibles: ' + formatCount(view.availablePoints) +
-    ' pts</span><span>Comodines: ' + wallet.consumables.hint + '</span><span>Escudos: ' +
+    ' pts</span><span id="hint-balance">Puntos de pista: ' + formatCount(view.availableHintPoints) +
+    '</span><span>Comodines: ' + wallet.consumables.hint + '</span><span>Escudos: ' +
     wallet.consumables.shield + '</span></div><details class="scale-details"><summary>Escala de los ' + CHALLENGE_SCALE.length + ' retos</summary><ol>' +
     scale + '</ol><p>El reto 1, ' + FIRST_CHALLENGE.title + ', otorga ' + FIRST_CHALLENGE.pointsPerStar +
     ' pts por estrella y hasta ' + formatCount(FIRST_CHALLENGE.maxPoints) + ' pts.</p></details>'
@@ -200,6 +204,11 @@ function renderMission(focus) {
     graph: () => graphBoard(level, true)
   }[level.kind]()
   const feedback = draft.feedback
+  const savedHint = revealedHints.has(active)
+  const stock = wallet.consumables.hint
+  const canUseHint = savedHint || stock > 0 || viewStanding().availableHintPoints >= HINT_COST
+  const hintLabel = savedHint ? 'Ver pista avanzada' : stock > 0
+    ? 'Comodín de pista · ' + stock : 'Canjear pista avanzada · ' + HINT_COST + ' puntos de pista'
   const lastPlayable = active === playableCount - 1
   const finalButton = teacherPreview ? 'Último nivel ✓' : playableCount < levels.length ? 'Retos disponibles completados ✓' : 'Ruta completada ✓'
   mission.classList.toggle('is-builder', Boolean(level.builder))
@@ -212,8 +221,7 @@ function renderMission(focus) {
     '<div class="controls">' +
     '<button type="button" class="btn outlined button secondary" data-act="hint"' + (saving || draft.solved ? ' disabled' : '') + '><span aria-hidden="true">◇</span> Pista</button>' +
     '<button type="button" class="btn outlined button secondary" data-act="wild"' +
-    (saving || draft.solved || draft.wildUsed || draft.hint || wallet.consumables.hint < 1 ? ' disabled' : '') +
-    ' aria-label="Comodín de pista, no resta estrella">Comodín · ' + wallet.consumables.hint + '</button>' +
+    (saving || draft.solved || !canUseHint ? ' disabled' : '') + '>' + hintLabel + '</button>' +
     (ownsGuide(wallet) ? '<button type="button" class="btn outlined button secondary" data-act="guide">Guía PRO</button>' : '') +
     (draft.solved ? '' : '<button type="button" class="btn outlined button secondary" data-act="restart"' +
       (saving ? ' disabled' : '') + '>Reiniciar</button>') +
@@ -710,7 +718,7 @@ async function checkMission() {
     renderMission('feedback')
     return
   }
-  const stars = scoreFor(draft.mistakes, draft.hint)
+  const stars = scoreFor(draft.mistakes)
   if (teacherPreview) {
     draft.solved = true
     draft.feedback = { style: 'good', title: 'Reto superado · ' + '★'.repeat(stars), message: level.explanation }
@@ -758,6 +766,27 @@ async function checkMission() {
   syncRank()
 }
 
+async function showAdvancedHint() {
+  if (draft.solved) return
+  if (!revealedHints.has(active)) {
+    const version = authVersion
+    saving = true
+    renderMission()
+    const outcome = await account.useHint(extraStanding?.hintPoints ?? 0)
+    if (version !== authVersion) return
+    saving = false
+    wallet = outcome.wallet
+    if (!outcome.ok) {
+      draft.feedback = { style: 'info', title: 'Pista avanzada', message: reasonText(outcome.error) }
+      renderMission('feedback')
+      return
+    }
+    revealedHints.add(active)
+  }
+  draft.feedback = { style: 'info', title: 'Pista avanzada', message: levels[active].extraHint }
+  renderMission('feedback')
+}
+
 mission.addEventListener('change', event => {
   const input = event.target.closest('select[data-field]')
   if (!input || saving || draft.solved) return
@@ -790,23 +819,12 @@ mission.addEventListener('click', event => {
     if (ownsGuide(wallet)) openGuide()
     return
   }
-  if (act === 'wild') {
-    if (draft.solved || draft.wildUsed || draft.hint || !takeConsumable('hint')) return
-    draft.wildUsed = true
-    draft.feedback = {
-      style: 'info',
-      title: 'Pista con comodín',
-      message: levels[active].hint + ' Esta pista no resta estrellas.'
-    }
-    renderMission('feedback')
-    return
-  }
+  if (act === 'wild') return showAdvancedHint()
   if (act === 'hint') {
-    draft.hint = true
     draft.feedback = {
       style: 'info',
-      title: 'Pista',
-      message: levels[active].hint + ' Esta pista resta una estrella en este intento.'
+      title: 'Pista gratis',
+      message: levels[active].hint
     }
     renderMission('feedback')
     return
@@ -855,7 +873,7 @@ if (offline) {
   trackPresence(account, stored.presence)
   syncRank()
 } else {
-  const { startSession } = await import('../gate.js?v=barra-v2')
+  const { startSession } = await import('../gate.js?v=salida-libre')
   const { flushPresence } = await import('../presence-client.js')
   startSession({
     get,
@@ -869,6 +887,7 @@ if (offline) {
       saving = false
       teacherPreview = false
       extraStanding = undefined
+      revealedHints.clear()
     },
     async onLogout() {
       await flushPresence()
