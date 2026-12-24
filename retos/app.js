@@ -1,7 +1,7 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=barra-v3'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
+import { openPage } from '../boot.js?v=bloques-escena'
 import { el, meter, pageHero } from '../present.js?v=barra-v3'
-import { formatCount } from '../progress.js?v=salida-15'
+import { formatCount } from '../progress.js?v=bloques-escena'
 import { TASKS, claimTask, taskReason, taskSnapshot } from '../tasks.js'
 
 const get = id => document.getElementById(id)
@@ -30,7 +30,7 @@ openPage({
       content.replaceChildren(pageHero(
         'TAREAS Y RETOS',
         'Lista de aula',
-        'Los retos ligados siguen tu progreso en Diagramas de flujo. Las tareas se marcan una sola vez.'
+        'Los retos ligados siguen tu progreso en Diagramas de flujo. La XP y las estrellas del saldo incluyen Bloques en escena.'
       ))
       if (ctx.account.notice) content.append(el('p', 'cloud-notice', ctx.account.notice))
       const balance = el('section', 'balance card-panel')
