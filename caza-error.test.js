@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { challenges } from './caza-el-error/challenges.js'
 import { checkCorrection, simulate } from './caza-el-error/engine.js'
 import { CAZA_ERROR } from './progress.js'
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from './account-store.js'
+import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from './account-store.js'
 import { emptyProfile } from './cosmetics.js'
 import { emptyWallet } from './rewards.js'
 import { emptyTasks } from './tasks.js'
@@ -50,7 +50,7 @@ test('vista previa y cuenta comparten el documento lógico y repetir no duplica 
     assert.deepEqual(await saveExtraCompletion(preview, CAZA_ERROR, 'l2'), {})
     assert.deepEqual(await saveExtraCompletion(preview, CAZA_ERROR, 'l1'), { l1: 1 })
     assert.deepEqual(await saveExtraCompletion(preview, CAZA_ERROR, 'l1'), { l1: 1 })
-    assert.deepEqual(await loadExtraProgress(preview, CAZA_ERROR), { l1: 1 })
+    assert.deepEqual(await loadTopicProgress(preview, CAZA_ERROR), { l1: 1 })
     const summary = await loadSummary(preview)
     assert.deepEqual(summary.extra, { stars: 1, xp: 20 })
     assert.equal(summary.levels.l1, 3)
@@ -92,7 +92,7 @@ test('si faltan las nuevas reglas, el progreso obligatorio sigue disponible', as
   const summary = await loadSummary({
     user: {},
     session: { async loadGame(_, id) {
-      if (id === CAZA_ERROR.id) throw Object.assign(new Error(), { code: 'permission-denied' })
+      if (id !== 'circuito') throw Object.assign(new Error(), { code: 'permission-denied' })
       return { levels: { l1: 3 } }
     } }
   })

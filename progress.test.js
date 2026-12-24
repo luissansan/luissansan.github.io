@@ -123,7 +123,8 @@ test('un tema futuro puede otorgar XP distinta de las estrellas', () => {
 })
 
 test('todos los juegos extra comparten el tope de 10 estrellas y 200 XP', () => {
-  const [circuito, caza] = TOPICS
+  const circuito = TOPICS.find(topic => topic.id === 'circuito')
+  const caza = TOPICS.find(topic => topic.id === 'caza-error')
   const further = { ...caza, id: 'otro-extra', xpFrom: 'field' }
   const full = (length, stars) => Object.fromEntries(Array.from({ length }, (_, i) => ['l' + (i + 1), stars]))
   const documents = {

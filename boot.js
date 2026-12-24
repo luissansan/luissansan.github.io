@@ -1,4 +1,4 @@
-import { createAccount } from './account-store.js?v=salida-15'
+import { createAccount } from './account-store.js?v=bloques-escena'
 import { installHeaderNav } from './present.js?v=barra-v3'
 import { isLocalPreview } from './preview.js?v=barra-v3'
 

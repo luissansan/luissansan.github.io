@@ -145,3 +145,12 @@ El desempate usa `sessionSeconds` en `players/{uid}/presence/state`. Empieza en 
 Hasta ese momento la web sigue abriendo. El progreso de Diagramas de flujo usa las reglas que ya estaban. La web puede guardar recompensas, tareas y perfil en el navegador si Firestore los deniega. El nuevo desempate usa las marcas confirmadas por Firestore una vez publicadas sus reglas.
 
 Las reglas de `gameProgress/circuito` no cambian: el documento sigue teniendo solo `levels` y la mejor marca no baja.
+
+
+## Bloques en escena
+
+El tema de Scratch tiene diez retos. Cada estrella suma 100 XP, hasta 30 estrellas y 3.000 XP. El documento `players/{uid}/gameProgress/bloques-escena` guarda la mejor marca de cada reto en orden. Los retos ligados de la lista de aula siguen leyendo únicamente Diagramas de flujo.
+
+La bandera y los encabezados de recepción no cuentan para el límite de bloques. Un objetivo cumplido en el límite óptimo y sin intentos fallidos en esa visita da 3★. Hasta dos bloques por encima del límite (o dentro del límite tras un fallo) da 2★. Completarlo con más bloques da 1★. Se puede volver a intentar un reto desde la ruta y la mejor marca se conserva.
+
+La pista gratis y la avanzada no afectan a la nota. La avanzada usa un comodín o 100 puntos de pista. Esos puntos se siguen ganando exclusivamente en los juegos extra, que mantienen su tope compartido de 10★ y 200 XP.
