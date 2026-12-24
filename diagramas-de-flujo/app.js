@@ -1,4 +1,4 @@
-import { composeAccount, createAccount, loadExtraSummary, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
+import { composeAccount, createAccount, loadOtherGamesStanding, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
 import { emptyProfile } from '../cosmetics.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=salida-libre'
 import { firebaseConfig } from '../firebase-config.js'
@@ -7,7 +7,7 @@ import { levels, symbols } from './levels.js?v=salida-libre'
 import { installHeaderNav } from '../present.js?v=barra-v3'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
-} from '../progress.js?v=salida-15'
+} from '../progress.js?v=bloques-escena'
 import { isLocalPreview, LOCAL_GAME_PROGRESS } from '../preview.js?v=barra-v3'
 import { accountStanding, consumeConsumable, emptyWallet, HINT_COST, ownsGuide, reasonText } from '../rewards.js?v=salida-libre'
 import { emptyTasks, taskBonus } from '../tasks.js'
@@ -42,7 +42,7 @@ let saving = false
 let authVersion = 0
 let wallet = emptyWallet()
 let taskState = emptyTasks()
-let extraStanding
+let otherGames
 const revealedHints = new Set()
 let profile = emptyProfile()
 let teacherPreview = false
@@ -57,13 +57,13 @@ function applyStored(stored) {
 function viewStanding() {
   const bonus = taskBonus(taskState)
   return accountStanding({
-    gameXp: pointsFromLevels(progress) + (extraStanding?.xp ?? 0),
-    gameStars: Object.values(progress).reduce((sum, score) => sum + score, 0) + (extraStanding?.stars ?? 0),
+    gameXp: pointsFromLevels(progress) + (otherGames?.xp ?? 0),
+    gameStars: Object.values(progress).reduce((sum, score) => sum + score, 0) + (otherGames?.stars ?? 0),
     taskXp: bonus.xp,
     taskStars: bonus.stars,
     spentPoints: wallet.spentPoints,
     spentStars: profile.spentStars,
-    hintPoints: extraStanding?.hintPoints,
+    hintPoints: otherGames?.hintPoints,
     spentHintPoints: wallet.spentHintPoints
   })
 }
@@ -770,7 +770,7 @@ async function showAdvancedHint() {
     const version = authVersion
     saving = true
     renderMission()
-    const outcome = await account.useHint(extraStanding?.hintPoints ?? 0)
+    const outcome = await account.useHint(otherGames?.hintPoints ?? 0)
     if (version !== authVersion) return
     saving = false
     wallet = outcome.wallet
@@ -855,7 +855,7 @@ if (offline) {
   account = createAccount({ preview: true })
   const stored = await account.load()
   applyStored(stored)
-  extraStanding = await loadExtraSummary({ preview: true })
+  otherGames = await loadOtherGamesStanding({ preview: true })
   begin(startingProgress(), teacherLocal
     ? { constructionOpen: false, teacherPreview: true }
     : { constructionOpen: true, teacherPreview: false })
@@ -873,7 +873,7 @@ if (offline) {
       authVersion = version
       saving = false
       teacherPreview = false
-      extraStanding = undefined
+      otherGames = undefined
       revealedHints.clear()
     },
     async onAuthorized(user, activeSession, isCurrent) {
@@ -889,10 +889,10 @@ if (offline) {
       const [saved, access, extras] = await Promise.all([
         activeSession.loadProgress(user, gameId),
         activeSession.loadCircuitoAccess(user),
-        loadExtraSummary({ session: activeSession, user }).catch(() => undefined)
+        loadOtherGamesStanding({ session: activeSession, user }).catch(() => undefined)
       ])
       if (!isCurrent()) return
-      extraStanding = extras
+      otherGames = extras
       begin(saved, access)
       syncRank()
     }
