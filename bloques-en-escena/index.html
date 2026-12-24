@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a10">
+  <title>Bloques en escena · Circuito</title>
+  <link rel="icon" href="/icon.svg?v=recompensas">
+  <link rel="stylesheet" href="/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css?v=barra-v3">
+  <link rel="stylesheet" href="/bloques-en-escena/escena.css?v=bloques-escena">
+  <script type="module" src="/bloques-en-escena/app.js?v=bloques-escena"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir al juego</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Circuito, inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
+        <span>Circuito<span class="brand-dot">.</span></span>
+      </a>
+      <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
+      <div class="header-actions" id="header-actions">
+        <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
+      </div>
+    </div>
+  </header>
+
+
+  <main class="shell" id="main">
+    <div class="page-stack">
+      <section class="page-hero card-panel" aria-labelledby="main-title">
+        <p class="eyebrow"><span class="beacon" aria-hidden="true"></span> TEMAS · SOFTWARE CON SCRATCH</p>
+        <h1 id="main-title">Bloques en <span>escena.</span></h1>
+        <p>Programa sobre el plano, prueba tu guion y coordina dos objetos con mensajes.</p>
+      </section>
+
+      <section class="gate card-panel" id="gate" aria-live="polite">
+        <div class="gate-intro">
+          <span class="gate-mark" aria-hidden="true">↳</span>
+          <h2>Cargando los retos…</h2>
+        </div>
+      </section>
+
+      <div id="scene-game" class="scene-game" hidden>
+        <section class="scene-card card-panel" aria-labelledby="scene-route-title">
+          <div class="scene-route-head">
+            <h2 id="scene-route-title">Ruta de retos</h2>
+            <p id="scene-progress" class="muted-line"></p>
+          </div>
+          <ol id="scene-route" class="scene-route"></ol>
+        </section>
+
+        <section class="scene-card card-panel" aria-labelledby="scene-title">
+          <p id="scene-kicker" class="eyebrow"></p>
+          <h2 id="scene-title" class="scene-title" tabindex="-1"></h2>
+          <p id="scene-prompt" class="scene-prompt"></p>
+          <div class="scene-hints">
+            <button type="button" class="btn outlined button" id="free-hint">◇ Pista gratis</button>
+            <button type="button" class="btn outlined button" id="advanced-hint"></button>
+            <span class="muted-line" id="scene-hint-balance"></span>
+          </div>
+          <p class="scene-hint-copy" id="scene-hint" role="status" hidden></p>
+        </section>
+
+        <div class="scene-workspace">
+          <section class="scene-card card-panel scene-stage" aria-labelledby="stage-title">
+            <div class="scene-route-head">
+              <h2 id="stage-title" tabindex="-1">Escenario</h2>
+              <a class="scene-jump" href="#editor-title">Ir al editor ↓</a>
+            </div>
+            <canvas id="scene-canvas" width="600" height="460" role="img" aria-label="Plano cartesiano de x −240 a 240 y de y −180 a 180" aria-describedby="scene-monitor"></canvas>
+            <div class="scene-monitor" id="scene-monitor"></div>
+            <div class="scene-play">
+              <button type="button" class="btn filled button" id="scene-run">⚑ Bandera verde</button>
+              <button type="button" class="btn outlined button" id="scene-stop">Detener</button>
+              <button type="button" class="btn outlined button" id="scene-step">Paso a paso</button>
+              <label for="scene-speed">Velocidad
+                <select id="scene-speed" class="browser-default">
+                  <option value="800">Lenta</option>
+                  <option value="350" selected>Normal</option>
+                  <option value="70">Rápida</option>
+                </select>
+              </label>
+            </div>
+            <p class="scene-active" id="scene-active"></p>
+            <p class="scene-status feedback" id="scene-status" role="status"></p>
+            <div class="scene-play">
+              <button type="button" class="btn outlined button" id="scene-save" hidden>Volver a guardar</button>
+              <button type="button" class="btn filled button" id="scene-next" hidden>Siguiente reto →</button>
+            </div>
+          </section>
+
+          <section class="scene-card card-panel" aria-labelledby="editor-title">
+            <div class="scene-route-head">
+              <h2 id="editor-title" tabindex="-1">Editor de bloques</h2>
+              <span id="scene-count" class="scene-count"></span>
+              <a class="scene-jump" href="#stage-title">Ver escenario ↑</a>
+            </div>
+            <details class="scene-scoring">
+              <summary>Cómo se ganan las estrellas</summary>
+              <p>3★ al cumplir el objetivo dentro del límite óptimo sin fallos previos en esta visita. 2★ hasta dos bloques adicionales o dentro del límite tras un fallo. 1★ al completar con más bloques. Los encabezados de eventos no cuentan. Usar pistas nunca resta estrellas.</p>
+            </details>
+            <fieldset id="scene-editor" class="scene-editor">
+              <legend class="sr-only">Guiones y paleta de bloques</legend>
+              <div id="scene-script-select" class="scene-script-select"></div>
+              <div id="scene-stack"></div>
+              <div id="scene-palette" class="scene-palette"></div>
+            </fieldset>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><span>Bloques en escena</span></div></footer>
+  <noscript><p class="shell">Activa JavaScript para jugar a Bloques en escena.</p></noscript>
+</body>
+</html>

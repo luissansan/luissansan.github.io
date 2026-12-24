@@ -1,6 +1,6 @@
 import { emptyProfile, normalizeProfile, profileForCloud } from './cosmetics.js'
 import { normalizeDisplayName } from './display-name.js'
-import { CIRCUITO_CHALLENGES, TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=salida-15'
+import { TOPICS, aggregateTopics, normalizeProgress } from './progress.js?v=bloques-escena'
 import { MAX_SEGMENT_SECONDS, emptyPresence, normalizePresence, normalizeSessionSeconds } from './presence.js?v=ranking-sesion'
 import { LOCAL_PANEL_PROGRESS } from './preview.js'
 import { toPublicEntry } from './ranking.js?v=ranking-sesion'
@@ -245,36 +245,47 @@ export function createAccount({ preview = false, session = null, user = null } =
   }
 }
 
-function extraPreviewKey(topic) {
+function topicPreviewKey(topic) {
   return STORAGE_PREFIX + ':game:' + topic.id
 }
 
-export async function loadExtraProgress(ctx, topic) {
-  const levels = ctx.preview
-    ? readLocal(extraPreviewKey(topic))
-    : await ctx.session.loadProgress(ctx.user, topic.id)
+function previewTopicProgress(topic) {
+  return normalizeProgress(readLocal(topicPreviewKey(topic)), topic.challenges, topic.scores)
+}
+
+export async function loadTopicProgress(ctx, topic) {
+  if (ctx.preview) return previewTopicProgress(topic)
+  const levels = await ctx.session.loadProgress(ctx.user, topic.id)
   return normalizeProgress(levels, topic.challenges, topic.scores)
 }
 
-export async function saveExtraCompletion(ctx, topic, key) {
+export async function saveTopicScore(ctx, topic, key, stars) {
+  if (!topic.scores.includes(stars)) throw new RangeError('Puntuación fuera de la escala del tema')
   if (!ctx.preview) {
-    const levels = await ctx.session.saveBestLevel(ctx.user, topic.id, key, 1)
+    const levels = await ctx.session.saveBestLevel(ctx.user, topic.id, key, stars)
     return normalizeProgress(levels, topic.challenges, topic.scores)
   }
-  const stored = await loadExtraProgress(ctx, topic)
+  const stored = previewTopicProgress(topic)
   const completed = Object.keys(stored).length
-  if (completed >= topic.challenges || key !== 'l' + (completed + 1)) return stored
-  const levels = { ...stored, [key]: 1 }
-  // El juego informa si el navegador no permite guardar.
-  localStorage.setItem(extraPreviewKey(topic), JSON.stringify(levels))
+  if (!Object.hasOwn(stored, key) && (completed >= topic.challenges || key !== 'l' + (completed + 1))) return stored
+  if ((stored[key] ?? 0) >= stars) return stored
+  const levels = { ...stored, [key]: stars }
+  localStorage.setItem(topicPreviewKey(topic), JSON.stringify(levels))
   return levels
 }
 
-async function loadExtraDocuments(ctx) {
-  const entries = await Promise.all(TOPICS.filter(topic => topic.extra).map(async topic => {
+export async function saveExtraCompletion(ctx, topic, key) {
+  return saveTopicScore(ctx, topic, key, 1)
+}
+
+async function loadTopicDocuments(ctx, topics) {
+  const entries = await Promise.all(topics.map(async topic => {
+    if (topic.id === 'circuito') {
+      return [topic.id, ctx.preview ? LOCAL_PANEL_PROGRESS.circuito : await ctx.session.loadGame(ctx.user, topic.id)]
+    }
     try {
       const saved = ctx.preview
-        ? { levels: await loadExtraProgress(ctx, topic) }
+        ? { levels: previewTopicProgress(topic) }
         : await ctx.session.loadGame(ctx.user, topic.id)
       return [topic.id, saved]
     } catch (error) {
@@ -286,20 +297,18 @@ async function loadExtraDocuments(ctx) {
   return Object.fromEntries(entries)
 }
 
-export async function loadExtraSummary(ctx) {
-  const documents = await loadExtraDocuments(ctx)
-  const { extra, hintPoints } = aggregateTopics(TOPICS.filter(topic => topic.extra), documents)
-  return { ...extra, hintPoints }
+export async function loadOtherGamesStanding(ctx) {
+  const topics = TOPICS.filter(topic => topic.id !== 'circuito')
+  return aggregateTopics(topics, await loadTopicDocuments(ctx, topics))
 }
 
 export async function loadSummary(ctx) {
-  const [extras, circuito] = await Promise.all([
-    loadExtraDocuments(ctx),
-    ctx.preview ? LOCAL_PANEL_PROGRESS.circuito : ctx.session.loadGame(ctx.user, 'circuito')
-  ])
-  const documents = { ...extras, circuito }
+  const documents = await loadTopicDocuments(ctx, TOPICS)
   const summary = aggregateTopics(TOPICS, documents)
-  summary.levels = normalizeProgress(documents.circuito?.levels ?? {}, CIRCUITO_CHALLENGES)
+  summary.topicLevels = Object.fromEntries(TOPICS.map(topic => [
+    topic.id, normalizeProgress(documents[topic.id]?.levels, topic.challenges, topic.scores)
+  ]))
+  summary.levels = summary.topicLevels.circuito
   return summary
 }
 

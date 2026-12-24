@@ -1,7 +1,7 @@
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=barra-v3'
+import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=bloques-escena'
+import { openPage } from '../boot.js?v=bloques-escena'
 import { el } from '../present.js?v=barra-v3'
-import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=salida-15'
+import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=bloques-escena'
 import { BOARD_SIZE, moveLimits, reachedExit, slide } from './engine.js'
 import { puzzles } from './puzzles.js?v=salida-15'
 
@@ -248,7 +248,7 @@ openPage({
     get('salida-game').hidden = true
   },
   async run(ctx) {
-    const levels = await loadExtraProgress(ctx, SALIDA_LIBRE).catch(error => {
+    const levels = await loadTopicProgress(ctx, SALIDA_LIBRE).catch(error => {
       if (error.code !== 'permission-denied') throw error
       return null
     })
