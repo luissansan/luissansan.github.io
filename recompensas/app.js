@@ -1,8 +1,8 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
-import { openPage } from '../boot.js?v=bloques-escena'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=plano-proyecto'
+import { openPage } from '../boot.js?v=plano-proyecto'
 import { openGuide } from '../guide-pro.js'
 import { el, formatWhen, meter, pageHero } from '../present.js?v=barra-v3'
-import { formatCount } from '../progress.js?v=bloques-escena'
+import { formatCount } from '../progress.js?v=plano-proyecto'
 import {
   EVALUATION_PERIOD, GRADE_BOOST, REWARDS, equipTitle, gradeChecks, ownsGuide, reasonText,
   redeemReward
@@ -65,7 +65,7 @@ openPage({
       content.append(gradeCard(wallet, here))
       content.append(group('Títulos', 'title', 'Se equipa uno. El hito es el nivel.'))
       content.append(group('Insignias', 'badge', 'Se coleccionan. Cada una pide un hito.'))
-      content.append(group('Ventajas en los juegos', 'consumable', 'Usa el comodín de pista en Diagramas de flujo o Bloques en escena. Cada consumible admite hasta cinco unidades.'))
+      content.append(group('Ventajas en los juegos', 'consumable', 'Usa el comodín de pista en Diagramas de flujo, Bloques en escena o Plano del proyecto. Cada consumible admite hasta cinco unidades.'))
       content.append(group('Contenido', 'guide', 'La guía se consulta aquí y dentro del juego.'))
       content.hidden = false
       get('gate').hidden = true
