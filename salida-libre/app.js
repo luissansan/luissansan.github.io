@@ -1,7 +1,7 @@
-import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=bloques-escena'
-import { openPage } from '../boot.js?v=bloques-escena'
+import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=plano-proyecto'
+import { openPage } from '../boot.js?v=plano-proyecto'
 import { el } from '../present.js?v=barra-v3'
-import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=bloques-escena'
+import { HINT_POINTS_PER_EXTRA_CHALLENGE, SALIDA_LIBRE } from '../progress.js?v=plano-proyecto'
 import { BOARD_SIZE, moveLimits, reachedExit, slide } from './engine.js'
 import { puzzles } from './puzzles.js?v=salida-15'
 
