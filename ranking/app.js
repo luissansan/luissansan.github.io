@@ -1,5 +1,5 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
-import { openPage } from '../boot.js?v=bloques-escena'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=plano-proyecto'
+import { openPage } from '../boot.js?v=plano-proyecto'
 import { el, pageHero } from '../present.js?v=barra-v3'
 import { SAMPLE_CLASS, rankEntries, toPublicEntry } from '../ranking.js?v=ranking-sesion'
 import { rankRow } from './view.js'
