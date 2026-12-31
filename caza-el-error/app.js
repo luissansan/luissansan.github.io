@@ -1,7 +1,7 @@
-import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=bloques-escena'
-import { openPage } from '../boot.js?v=bloques-escena'
+import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=plano-proyecto'
+import { openPage } from '../boot.js?v=plano-proyecto'
 import { el } from '../present.js?v=barra-v3'
-import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=bloques-escena'
+import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=plano-proyecto'
 import { challenges } from './challenges.js'
 import { checkCorrection, simulate } from './engine.js'
 
