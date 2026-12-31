@@ -1,7 +1,7 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
-import { openPage } from '../boot.js?v=bloques-escena'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=plano-proyecto'
+import { openPage } from '../boot.js?v=plano-proyecto'
 import { el, meter, pageHero } from '../present.js?v=barra-v3'
-import { formatCount } from '../progress.js?v=bloques-escena'
+import { formatCount } from '../progress.js?v=plano-proyecto'
 import { TASKS, claimTask, taskReason, taskSnapshot } from '../tasks.js'
 
 const get = id => document.getElementById(id)
