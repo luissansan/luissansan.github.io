@@ -1,11 +1,11 @@
-import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=barra-v3'
+import { composeAccount, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
+import { openPage } from '../boot.js?v=bloques-escena'
 import {
   AVATARS, BACKGROUNDS, FRAMES, buyCosmetic, cosmeticReason
 } from '../cosmetics.js'
 import { MAX_DISPLAY_NAME, normalizeDisplayName } from '../display-name.js'
 import { el, meter, portrait, titleName } from '../present.js?v=barra-v3'
-import { formatCount } from '../progress.js?v=salida-15'
+import { formatCount } from '../progress.js?v=bloques-escena'
 import { anonymousAlias } from '../ranking.js?v=ranking-sesion'
 import { REWARDS, equipTitle, reasonText, redeemReward } from '../rewards.js?v=salida-libre'
 
@@ -61,9 +61,12 @@ openPage({
       balance.dataset.level = String(view.level.level)
       balance.dataset.stars = String(view.stars)
       balance.dataset.availableStars = String(view.availableStars)
+      balance.dataset.xp = String(view.xp)
+      const completed = model.summary.games.filter(game => !game.extra).reduce((total, game) => total + game.completed, 0)
       balance.replaceChildren(
         meter('Nivel', String(view.level.level), '', 'level'),
-        meter('Retos superados', formatCount(model.summary.games[0]?.completed ?? 0), '', 'xp'),
+        meter('Retos de Temas superados', formatCount(completed), '', 'xp'),
+        meter('XP total', formatCount(view.xp), 'XP', 'xp'),
         meter('Estrellas totales', formatCount(view.stars), '★', 'stars')
       )
       balance.hidden = false

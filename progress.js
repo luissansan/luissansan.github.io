@@ -44,6 +44,19 @@ export const SALIDA_LIBRE = {
   xpFrom: 'stars'
 }
 
+export const BLOQUES_ESCENA = {
+  id: 'bloques-escena',
+  title: 'Bloques en escena',
+  description: 'Programa con bloques al estilo de Scratch. Explora coordenadas, bucles, variables y mensajes.',
+  href: '/bloques-en-escena/',
+  preview: 'bloques-escena',
+  challenges: 10,
+  maxStars: 30,
+  scores: [1, 2, 3],
+  xpPerStar: POINTS_PER_STAR,
+  xpFrom: 'stars'
+}
+
 // Registro de temas. Cada entrada lee players/{uid}/gameProgress/{id}. xpFrom:
 //   'stars' — la XP sale de las estrellas (xpPerStar). Así funciona circuito hoy.
 //   'field' — la XP es el número xp del documento, independiente de las estrellas.
@@ -58,6 +71,7 @@ export const TOPICS = [
     xpPerStar: POINTS_PER_STAR,
     xpFrom: 'stars'
   },
+  BLOQUES_ESCENA,
   CAZA_ERROR,
   SALIDA_LIBRE
 ]

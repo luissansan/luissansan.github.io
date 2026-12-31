@@ -1,7 +1,7 @@
-import { composeAccount, loadExtraProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=salida-15'
-import { openPage } from '../boot.js?v=barra-v3'
+import { composeAccount, loadTopicProgress, loadSummary, publishStanding, saveExtraCompletion } from '../account-store.js?v=bloques-escena'
+import { openPage } from '../boot.js?v=bloques-escena'
 import { el } from '../present.js?v=barra-v3'
-import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=salida-15'
+import { CAZA_ERROR, EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, HINT_POINTS_PER_EXTRA_CHALLENGE } from '../progress.js?v=bloques-escena'
 import { challenges } from './challenges.js'
 import { checkCorrection, simulate } from './engine.js'
 
@@ -259,7 +259,7 @@ openPage({
     get('caza-game').hidden = true
   },
   async run(ctx) {
-    const saved = await loadExtraProgress(ctx, topic).catch(error => {
+    const saved = await loadTopicProgress(ctx, topic).catch(error => {
       if (error.code !== 'permission-denied') throw error
       return null
     })
