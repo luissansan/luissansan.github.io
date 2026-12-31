@@ -1,5 +1,5 @@
 import { el, portrait, titleName } from '../present.js?v=barra-v3'
-import { formatCount } from '../progress.js?v=bloques-escena'
+import { formatCount } from '../progress.js?v=plano-proyecto'
 
 export function rankRow(entry, index) {
   const item = el('li', 'rank-row card-panel' + (entry.yours ? ' rank-you' : ''))

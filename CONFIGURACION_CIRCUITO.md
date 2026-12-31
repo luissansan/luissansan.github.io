@@ -154,3 +154,10 @@ El tema de Scratch tiene diez retos. Cada estrella suma 100 XP, hasta 30 estrell
 La bandera y los encabezados de recepción no cuentan para el límite de bloques. Un objetivo cumplido en el límite óptimo y sin intentos fallidos en esa visita da 3★. Hasta dos bloques por encima del límite (o dentro del límite tras un fallo) da 2★. Completarlo con más bloques da 1★. Se puede volver a intentar un reto desde la ruta y la mejor marca se conserva.
 
 La pista gratis y la avanzada no afectan a la nota. La avanzada usa un comodín o 100 puntos de pista. Esos puntos se siguen ganando exclusivamente en los juegos extra, que mantienen su tope compartido de 10★ y 200 XP.
+
+
+## Plano del proyecto
+
+Juego voluntario de diseño previo a la programación en Scratch. Relaciona objetos, eventos y comportamientos (TICO.1.E.1.2 y E.1.3), descompone los proyectos de arriba abajo (E.2.1 y E.2.2) y reutiliza patrones de inicialización, mensajes y clones (E.2.3).
+
+El documento `players/{uid}/gameProgress/plano-proyecto` guarda una estrella por reto, en orden. Cada reto aporta 50 puntos de pista y contribuye al mismo tope agregado de 10★ y 200 XP que los otros juegos extra. La vista previa se abre en localhost con `/plano-del-proyecto/?vista=plano-proyecto`.

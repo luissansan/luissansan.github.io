@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a10">
+  <title>Plano del proyecto · Circuito</title>
+  <link rel="icon" href="/icon.svg?v=recompensas">
+  <link rel="stylesheet" href="/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css?v=barra-v3">
+  <link rel="stylesheet" href="/plano-del-proyecto/plano.css?v=plano-guia">
+  <script type="module" src="/plano-del-proyecto/app.js?v=plano-guia"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir al juego</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Circuito, inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="6" width="8" height="6" rx="1"/><path d="M11 12v10h8m-8-5h12v-5"/><rect x="20" y="6" width="6" height="6" rx="1"/><rect x="19" y="19" width="7" height="6" rx="1"/></svg></span>
+        <span>Circuito<span class="brand-dot">.</span></span>
+      </a>
+      <span class="course">TIC I <span aria-hidden="true">/</span> 1.º Bachillerato</span>
+      <div class="header-actions" id="header-actions">
+        <a class="btn outlined header-back" href="/" aria-label="Volver al panel"><span class="back-full">← Volver al panel</span><span class="back-short">← Panel</span></a>
+      </div>
+    </div>
+  </header>
+
+
+  <main class="shell" id="main">
+    <div class="page-stack">
+      <section class="page-hero card-panel" aria-labelledby="main-title">
+        <p class="eyebrow"><span class="beacon" aria-hidden="true"></span> JUEGOS EXTRA · VOLUNTARIO</p>
+        <h1 id="main-title">Plano del <span>proyecto.</span></h1>
+        <p>Antes de programar en Scratch, decide quién hace cada cosa y cuándo empieza.</p>
+      </section>
+
+      <section class="gate card-panel" id="gate" aria-live="polite">
+        <div class="gate-intro">
+          <span class="gate-mark" aria-hidden="true">↳</span>
+          <h2>Cargando los retos…</h2>
+        </div>
+      </section>
+
+      <div id="plano-game" class="plano-game" hidden>
+        <section class="plano-card card-panel" aria-labelledby="route-title">
+          <div class="plano-head">
+            <h2 id="route-title">Ruta de retos</h2>
+            <p id="plano-progress" class="muted-line"></p>
+          </div>
+          <ol id="plano-route" class="plano-route"></ol>
+        </section>
+
+        <section class="plano-card card-panel" aria-labelledby="plano-title">
+          <p class="eyebrow" id="plano-skill"></p>
+          <h2 id="plano-title" class="plano-title" tabindex="-1"></h2>
+          <p id="plano-brief" class="plano-brief"></p>
+          <details id="plano-tutorial" class="plano-note plano-tutorial" hidden>
+            <summary>Cómo jugar · ejemplo resuelto</summary>
+            <p>Imagina que quieres abrir una puerta al hacer clic en ella.</p>
+            <dl class="plano-example">
+              <div><dt>Tarjeta</dt><dd>Abrir la puerta</dd></div>
+              <div><dt>Quién</dt><dd>Puerta</dd></div>
+              <div><dt>Cuándo</dt><dd>Al hacer clic en este objeto</dd></div>
+            </dl>
+            <p>Ahora elige una tarjeta del gato. Selecciona el objeto y después lo que pone en marcha la acción. Cuando estén todas colocadas, pulsa <strong>Probar diseño</strong>.</p>
+          </details>
+          <div class="plano-controls">
+            <button type="button" class="btn outlined button" id="plano-free">◇ Pista gratis</button>
+            <button type="button" class="btn outlined button" id="plano-advanced">Pista avanzada</button>
+            <span id="plano-balance" class="muted-line"></span>
+          </div>
+          <p class="plano-note" id="plano-hint" role="status" hidden></p>
+        </section>
+
+        <div class="plano-workspace">
+          <section class="plano-card card-panel" aria-labelledby="plano-demo-title">
+            <div class="plano-head">
+              <h2 id="plano-demo-title" tabindex="-1">Así debe quedar</h2>
+              <a href="#plano-editor-title" class="plano-jump">Ir al plano ↓</a>
+            </div>
+            <div id="plano-stage" class="plano-stage" aria-hidden="true">
+              <span class="plano-scene-caption" id="plano-caption"></span>
+              <div id="plano-sprites"></div>
+            </div>
+            <p id="plano-step" class="plano-step"></p>
+            <dl class="plano-readout" id="plano-readout" aria-label="Estado de la demostración"></dl>
+            <div class="plano-controls">
+              <button type="button" class="btn outlined button" id="plano-example">▶ Ver cómo debe quedar</button>
+              <button type="button" class="btn outlined button" id="plano-save" hidden>Volver a guardar</button>
+              <button type="button" class="btn filled button primary" id="plano-next" hidden>Siguiente reto →</button>
+            </div>
+            <p id="plano-result" class="feedback" role="status"></p>
+          </section>
+
+          <section class="plano-card card-panel" aria-labelledby="plano-editor-title">
+            <div class="plano-head">
+              <h2 id="plano-editor-title" tabindex="-1">Tu plano</h2>
+              <span id="plano-count" class="muted-line"></span>
+            </div>
+            <p class="plano-instructions">Elige una tarjeta, quién hace la acción y cuándo empieza. Con el ratón también puedes arrastrarla.</p>
+            <fieldset id="plano-editor" class="plano-editor">
+              <legend class="sr-only">Tarjetas, objetos y eventos</legend>
+              <div class="plano-layout">
+                <div id="plano-cards" class="plano-cards"></div>
+                <div class="plano-destination">
+                  <div id="plano-selection" class="plano-note" aria-live="polite"></div>
+                  <div id="plano-objects" class="plano-objects" role="group" aria-label="Objetos del proyecto"></div>
+                  <div id="plano-slots" class="plano-slots" aria-label="Eventos del objeto"></div>
+                </div>
+              </div>
+              <div class="plano-controls">
+                <button type="button" class="btn filled button primary" id="plano-test">▶ Probar diseño</button>
+                <a class="plano-jump" href="#plano-demo-title">Ver escena ↑</a>
+              </div>
+            </fieldset>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="shell"><span>Circuito · TIC I</span><span>Plano del proyecto</span></div></footer>
+  <noscript><p class="shell">Activa JavaScript para jugar a Plano del proyecto.</p></noscript>
+</body>
+</html>

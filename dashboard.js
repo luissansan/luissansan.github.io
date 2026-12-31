@@ -1,9 +1,9 @@
-import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=bloques-escena'
-import { openPage } from './boot.js?v=bloques-escena'
+import { composeAccount, loadSummary, publishStanding } from './account-store.js?v=plano-proyecto'
+import { openPage } from './boot.js?v=plano-proyecto'
 import { symbols } from './diagramas-de-flujo/levels.js'
 import { openGuide } from './guide-pro.js'
 import { el, meter } from './present.js?v=barra-v3'
-import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=bloques-escena'
+import { EXTRA_STAR_LIMIT, EXTRA_XP_LIMIT, formatCount, formatLevelGap, formatTopicScore, HINT_POINTS_PER_EXTRA_CHALLENGE } from './progress.js?v=plano-proyecto'
 import { ownsGuide } from './rewards.js'
 import { taskSnapshot } from './tasks.js'
 

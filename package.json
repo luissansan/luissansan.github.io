@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test progress.test.js rewards.test.js engine.test.js caza-error.test.js salida-libre.test.js hint-points.test.js ranking.test.js presence.test.js bloques-escena.test.js",
+    "test": "node --test progress.test.js rewards.test.js engine.test.js caza-error.test.js salida-libre.test.js hint-points.test.js ranking.test.js presence.test.js bloques-escena.test.js plano-proyecto.test.js",
     "test:rules": "node --test --test-concurrency=1 tests/*.rules.test.js"
   },
   "devDependencies": {

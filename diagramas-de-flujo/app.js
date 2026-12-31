@@ -1,4 +1,4 @@
-import { composeAccount, createAccount, loadOtherGamesStanding, loadSummary, publishStanding } from '../account-store.js?v=bloques-escena'
+import { composeAccount, createAccount, loadOtherGamesStanding, loadSummary, publishStanding } from '../account-store.js?v=plano-proyecto'
 import { emptyProfile } from '../cosmetics.js'
 import { checkAnswer, exits, normalizeProgress, portName, scoreFor, simulate } from './engine.js?v=salida-libre'
 import { firebaseConfig } from '../firebase-config.js'
@@ -7,7 +7,7 @@ import { levels, symbols } from './levels.js?v=salida-libre'
 import { installHeaderNav } from '../present.js?v=barra-v3'
 import {
   CHALLENGE_SCALE, FIRST_CHALLENGE, formatCount, pointsForScore, pointsFromLevels
-} from '../progress.js?v=bloques-escena'
+} from '../progress.js?v=plano-proyecto'
 import { isLocalPreview, LOCAL_GAME_PROGRESS } from '../preview.js?v=barra-v3'
 import { accountStanding, consumeConsumable, emptyWallet, HINT_COST, ownsGuide, reasonText } from '../rewards.js?v=salida-libre'
 import { emptyTasks, taskBonus } from '../tasks.js'

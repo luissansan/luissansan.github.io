@@ -44,6 +44,20 @@ export const SALIDA_LIBRE = {
   xpFrom: 'stars'
 }
 
+export const PLANO_PROYECTO = {
+  id: 'plano-proyecto',
+  title: 'Plano del proyecto',
+  description: 'Decide qué objeto hace cada cosa y qué evento la activa antes de programar en Scratch.',
+  href: '/plano-del-proyecto/',
+  preview: 'plano-proyecto',
+  extra: true,
+  challenges: 10,
+  maxStars: 10,
+  scores: [1],
+  xpPerStar: EXTRA_XP_PER_STAR,
+  xpFrom: 'stars'
+}
+
 export const BLOQUES_ESCENA = {
   id: 'bloques-escena',
   title: 'Bloques en escena',
@@ -73,7 +87,8 @@ export const TOPICS = [
   },
   BLOQUES_ESCENA,
   CAZA_ERROR,
-  SALIDA_LIBRE
+  SALIDA_LIBRE,
+  PLANO_PROYECTO
 ]
 
 function clean(value) {
