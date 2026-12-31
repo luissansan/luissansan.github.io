@@ -126,7 +126,8 @@ service cloud.firestore {
         && (!(grewOwned || grewShield) || request.resource.data.spentPoints > resource.data.spentPoints)
         && hintDelta >= 0
         && (hintDelta == 0 || (hintDelta % 100 == 0
-          && spentHints <= 50 * (extraChallengeCount(uid, 'caza-error') + extraChallengeCount(uid, 'salida-libre'))))
+          && spentHints <= 50 * (extraChallengeCount(uid, 'caza-error')
+            + extraChallengeCount(uid, 'salida-libre') + extraChallengeCount(uid, 'plano-proyecto'))))
         && (addedHints <= 0 || (hintDelta >= 100 * addedHints && request.resource.data.consumables.hint <= 5));
     }
 
@@ -360,6 +361,31 @@ service cloud.firestore {
       allow get: if enrolled() && request.auth.uid == uid;
       allow create: if enrolled() && request.auth.uid == uid && validSalidaLibreProgress({});
       allow update: if enrolled() && request.auth.uid == uid && validSalidaLibreProgress(resource.data.levels);
+    }
+
+    match /players/{uid}/gameProgress/plano-proyecto {
+      function validPlanoProyectoProgress(old) {
+        let levels = request.resource.data.levels;
+        // Cada valor es una estrella y los retos forman un prefijo de l1 a l10.
+        return request.resource.data.keys().hasOnly(['levels'])
+          && levels is map
+          && levels.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10'])
+          && levels.values().hasOnly([1])
+          && levels.keys().hasAll(old.keys())
+          && (!('l2' in levels) || 'l1' in levels)
+          && (!('l3' in levels) || 'l2' in levels)
+          && (!('l4' in levels) || 'l3' in levels)
+          && (!('l5' in levels) || 'l4' in levels)
+          && (!('l6' in levels) || 'l5' in levels)
+          && (!('l7' in levels) || 'l6' in levels)
+          && (!('l8' in levels) || 'l7' in levels)
+          && (!('l9' in levels) || 'l8' in levels)
+          && (!('l10' in levels) || 'l9' in levels);
+      }
+
+      allow get: if enrolled() && request.auth.uid == uid;
+      allow create: if enrolled() && request.auth.uid == uid && validPlanoProyectoProgress({});
+      allow update: if enrolled() && request.auth.uid == uid && validPlanoProyectoProgress(resource.data.levels);
     }
 
     match /players/{uid}/rewards/state {
